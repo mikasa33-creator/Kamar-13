@@ -1,0 +1,437 @@
+package com.example.ui
+
+import android.app.Application
+import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.viewModelScope
+import com.example.audio.SoundManager
+import com.example.data.HorrorSaveStore
+import com.example.game.DialogueAction
+import com.example.game.DialogueChoice
+import com.example.game.DialogueLine
+import com.example.game.EndingType
+import com.example.game.GameScreen
+import com.example.game.HorrorEngine
+import com.example.game.HorrorUiState
+import com.example.game.InteractTarget
+import com.example.game.ItemId
+import com.example.game.RoomId
+import com.example.game.Speaker
+import com.example.game.StoryFlag
+import com.example.game.StoryScript
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+
+class HorrorViewModel(application: Application) : AndroidViewModel(application) {
+
+    val engine = HorrorEngine()
+    val soundManager = SoundManager(application)
+    private val saveStore = HorrorSaveStore(application)
+
+    private val _uiState = MutableStateFlow(HorrorUiState())
+    val uiState: StateFlow<HorrorUiState> = _uiState.asStateFlow()
+
+    private val _nearbyTarget = MutableStateFlow<InteractTarget?>(null)
+    val nearbyTarget: StateFlow<InteractTarget?> = _nearbyTarget.asStateFlow()
+
+    private var proximityJob: Job? = null
+
+    init {
+        engine.onFootstep = { soundManager.playFootstep() }
+        engine.onDoorEnter = { roomId ->
+            soundManager.playDoorCreak()
+            _uiState.update { it.copy(currentRoom = roomId) }
+        }
+        engine.onDoorLocked = {
+            soundManager.playLocked()
+            val cur = _uiState.value
+            if (cur.activeDialogue == null) {
+                startDialogue(StoryScript.inspect("hall_door_13", cur.flags, cur.inventory.toSet()))
+            }
+        }
+        engine.onThunder = { soundManager.playThunder() }
+        engine.onHeartbeat = { intensity -> soundManager.playHeartbeat(intensity) }
+        engine.onCaught = { onPlayerCaught() }
+
+        viewModelScope.launch {
+            saveStore.meta.collect { meta ->
+                soundManager.soundEnabled = meta.soundEnabled
+                soundManager.hapticsEnabled = meta.hapticsEnabled
+                _uiState.update {
+                    it.copy(
+                        unlockedEndings = meta.unlockedEndings,
+                        soundEnabled = meta.soundEnabled,
+                        hapticsEnabled = meta.hapticsEnabled,
+                    )
+                }
+            }
+        }
+
+        proximityJob = viewModelScope.launch {
+            while (true) {
+                val state = _uiState.value
+                if (state.screen == GameScreen.PLAYING && state.activeDialogue == null && !state.showPadlock && !state.showInventory) {
+                    val target = engine.findNearbyInteractable()
+                    _nearbyTarget.value = target
+                    val label = when {
+                        state.isHiding -> "Keluar"
+                        target == null -> null
+                        target.isHideSpot -> "Sembunyi"
+                        target.isDoor -> "Buka"
+                        else -> target.label
+                    }
+                    if (label != state.nearbyActionLabel) {
+                        _uiState.update { it.copy(nearbyActionLabel = label) }
+                    }
+                } else if (_nearbyTarget.value != null || state.nearbyActionLabel != null) {
+                    _nearbyTarget.value = null
+                    _uiState.update { it.copy(nearbyActionLabel = null) }
+                }
+                delay(80L)
+            }
+        }
+    }
+
+    fun startNewGame() {
+        soundManager.playSwitch()
+        soundManager.startAmbience()
+        engine.resetNewGame()
+        _uiState.update {
+            HorrorUiState(
+                screen = GameScreen.PLAYING,
+                currentRoom = RoomId.HALL,
+                objectiveHint = StoryScript.computeObjective(emptySet(), emptySet()),
+                unlockedEndings = it.unlockedEndings,
+                soundEnabled = it.soundEnabled,
+                hapticsEnabled = it.hapticsEnabled,
+                clockDisplay = "02:14",
+            )
+        }
+        startDialogue(StoryScript.intro())
+    }
+
+    fun setMoveInput(dx: Float, dy: Float) {
+        engine.inputX = dx
+        engine.inputY = dy
+    }
+
+    fun onDangerTick(danger: Float) {
+        if (kotlin.math.abs(_uiState.value.dangerLevel - danger) > 0.04f) {
+            _uiState.update { it.copy(dangerLevel = danger) }
+        }
+    }
+
+    fun toggleLantern() {
+        val next = !engine.lanternBright
+        engine.lanternBright = next
+        soundManager.playSwitch()
+        _uiState.update { it.copy(lanternBright = next) }
+    }
+
+    fun toggleInventory(show: Boolean) {
+        soundManager.playSwitch()
+        setMoveInput(0f, 0f)
+        _uiState.update { it.copy(showInventory = show) }
+    }
+
+    fun pauseGame() {
+        if (_uiState.value.screen == GameScreen.PLAYING) {
+            soundManager.playSwitch()
+            setMoveInput(0f, 0f)
+            _uiState.update { it.copy(screen = GameScreen.PAUSED) }
+        }
+    }
+
+    fun resumeGame() {
+        if (_uiState.value.screen == GameScreen.PAUSED) {
+            soundManager.playSwitch()
+            _uiState.update { it.copy(screen = GameScreen.PLAYING) }
+        }
+    }
+
+    fun returnToTitle() {
+        soundManager.playSwitch()
+        soundManager.stopAmbience()
+        setMoveInput(0f, 0f)
+        _uiState.update {
+            it.copy(
+                screen = GameScreen.TITLE,
+                activeDialogue = null,
+                dialogueQueue = emptyList(),
+                showInventory = false,
+                showPadlock = false,
+                ending = null,
+            )
+        }
+    }
+
+    fun onInteractPressed() {
+        val state = _uiState.value
+        if (state.screen != GameScreen.PLAYING || state.showInventory || state.showPadlock) return
+
+        // If dialogue active, advance it
+        if (state.activeDialogue != null) {
+            advanceDialogue()
+            return
+        }
+
+        // Toggle out of wardrobe hiding
+        if (state.isHiding) {
+            soundManager.playDoorCreak()
+            engine.setHiding(false)
+            _uiState.update { it.copy(isHiding = false) }
+            return
+        }
+
+        val target = engine.findNearbyInteractable() ?: return
+        setMoveInput(0f, 0f)
+
+        if (target.isHideSpot) {
+            soundManager.playDoorCreak()
+            engine.setHiding(true)
+            _uiState.update { it.copy(isHiding = true) }
+            return
+        }
+
+        // Direct unlocked door shortcut
+        if (target.isDoor && target.id != "hall_door_13") {
+            engine.triggerRoomDoor(target.id, state.flags)
+            return
+        }
+
+        if (target.id == "hall_door_13" && StoryFlag.ROOM13_UNLOCKED in state.flags) {
+            engine.triggerRoomDoor("hall_door_13", state.flags)
+            return
+        }
+
+        val lines = StoryScript.inspect(target.id, state.flags, state.inventory.toSet())
+        if (lines.isNotEmpty()) {
+            startDialogue(lines)
+        }
+    }
+
+    private fun startDialogue(lines: List<DialogueLine>) {
+        if (lines.isEmpty()) return
+        setMoveInput(0f, 0f)
+        val first = lines.first()
+        val rest = lines.drop(1)
+        applyLineEffects(first)
+        _uiState.update {
+            it.copy(
+                activeDialogue = first,
+                dialogueQueue = rest,
+            )
+        }
+    }
+
+    fun advanceDialogue() {
+        val state = _uiState.value
+        val current = state.activeDialogue ?: return
+        // Wait for choice button click if choices exist
+        if (current.choices.isNotEmpty()) return
+
+        if (current.openPadlockAfter) {
+            _uiState.update {
+                it.copy(
+                    activeDialogue = null,
+                    dialogueQueue = emptyList(),
+                    showPadlock = true,
+                    padlockError = false,
+                )
+            }
+            return
+        }
+
+        val nextQueue = state.dialogueQueue
+        if (nextQueue.isEmpty()) {
+            _uiState.update {
+                it.copy(
+                    activeDialogue = null,
+                    dialogueQueue = emptyList(),
+                    objectiveHint = StoryScript.computeObjective(it.flags, it.inventory.toSet()),
+                )
+            }
+        } else {
+            val next = nextQueue.first()
+            applyLineEffects(next)
+            _uiState.update {
+                it.copy(
+                    activeDialogue = next,
+                    dialogueQueue = nextQueue.drop(1),
+                )
+            }
+        }
+    }
+
+    fun selectChoice(choice: DialogueChoice) {
+        val state = _uiState.value
+        val inventorySet = state.inventory.toSet()
+        if (!choice.requiresItems.all { it in inventorySet }) {
+            soundManager.playLocked()
+            return
+        }
+
+        soundManager.playSwitch()
+        when (val action = choice.nextAction) {
+            DialogueAction.Close -> _uiState.update {
+                it.copy(activeDialogue = null, dialogueQueue = emptyList())
+            }
+            is DialogueAction.JumpTo -> startDialogue(action.lines)
+            is DialogueAction.TriggerEnding -> triggerEnding(action.ending)
+        }
+    }
+
+    private fun applyLineEffects(line: DialogueLine) {
+        when (line.sfx) {
+            "thunder" -> soundManager.playThunder()
+            "twist" -> soundManager.playTwistSting()
+            "locked" -> soundManager.playLocked()
+            "pickup" -> soundManager.playPickup()
+            "phone" -> soundManager.playPhoneRing()
+            "switch" -> soundManager.playSwitch()
+            "heartbeat" -> soundManager.playHeartbeat(0.9f)
+        }
+        if (line.triggerLightning) engine.triggerLightning()
+        if (line.triggerShake) engine.triggerShake(0.75f)
+
+        _uiState.update { state ->
+            val newFlags = if (line.onShowFlag != null) state.flags + line.onShowFlag else state.flags
+            val newItems = if (line.grantItem != null && line.grantItem !in state.inventory) {
+                state.inventory + line.grantItem
+            } else {
+                state.inventory
+            }
+            if (line.onShowFlag == StoryFlag.BRASS_KEY_TAKEN || line.onShowFlag == StoryFlag.MEDICAL_READ) {
+                engine.activateEntity()
+            }
+            state.copy(
+                flags = newFlags,
+                inventory = newItems,
+                objectiveHint = StoryScript.computeObjective(newFlags, newItems.toSet()),
+            )
+        }
+    }
+
+    fun submitPadlockCode(code: String) {
+        if (code == StoryScript.PADLOCK_CODE) {
+            soundManager.playPickup()
+            engine.triggerLightning()
+            _uiState.update { state ->
+                val newFlags = state.flags + StoryFlag.ROOM13_UNLOCKED
+                state.copy(
+                    showPadlock = false,
+                    padlockError = false,
+                    flags = newFlags,
+                    objectiveHint = StoryScript.computeObjective(newFlags, state.inventory.toSet()),
+                )
+            }
+            startDialogue(
+                listOf(
+                    DialogueLine(
+                        speaker = Speaker.NARRATOR,
+                        text = "Klik! Gembok berkarat terbuka dan jatuh ke karpet. Udara hangat beraroma melati mengalir keluar dari Kamar 13.",
+                        sfx = "door",
+                    ),
+                )
+            )
+        } else {
+            soundManager.playLocked()
+            engine.triggerShake(0.45f)
+            _uiState.update { it.copy(padlockError = true) }
+        }
+    }
+
+    fun closePadlock() {
+        soundManager.playSwitch()
+        _uiState.update { it.copy(showPadlock = false, padlockError = false) }
+    }
+
+    private fun onPlayerCaught() {
+        if (_uiState.value.screen != GameScreen.PLAYING) return
+        soundManager.playJumpscare()
+        setMoveInput(0f, 0f)
+        _uiState.update {
+            it.copy(
+                screen = GameScreen.CAUGHT,
+                jumpscareFlash = 1f,
+                activeDialogue = null,
+                dialogueQueue = emptyList(),
+            )
+        }
+    }
+
+    fun respawnAfterCaught() {
+        soundManager.playSwitch()
+        engine.respawnAtHallSafe()
+        _uiState.update {
+            it.copy(
+                screen = GameScreen.PLAYING,
+                currentRoom = RoomId.HALL,
+                jumpscareFlash = 0f,
+                isHiding = false,
+            )
+        }
+    }
+
+    private fun triggerEnding(ending: EndingType) {
+        if (ending.isGood) {
+            soundManager.playEndingGood()
+        } else {
+            soundManager.playTwistSting()
+            engine.triggerShake(1f)
+        }
+        viewModelScope.launch {
+            saveStore.unlockEnding(ending.id)
+        }
+        _uiState.update { state ->
+            state.copy(
+                screen = GameScreen.ENDING,
+                ending = ending,
+                activeDialogue = null,
+                dialogueQueue = emptyList(),
+                unlockedEndings = state.unlockedEndings + ending.id,
+                clockDisplay = if (ending == EndingType.TRUE_TRUTH) "02:15" else "02:14",
+            )
+        }
+    }
+
+    fun toggleSound() {
+        val next = !_uiState.value.soundEnabled
+        soundManager.soundEnabled = next
+        if (next) soundManager.playSwitch()
+        _uiState.update { it.copy(soundEnabled = next) }
+        viewModelScope.launch { saveStore.setSoundEnabled(next) }
+    }
+
+    fun toggleHaptics() {
+        val next = !_uiState.value.hapticsEnabled
+        soundManager.hapticsEnabled = next
+        soundManager.playSwitch()
+        _uiState.update { it.copy(hapticsEnabled = next) }
+        viewModelScope.launch { saveStore.setHapticsEnabled(next) }
+    }
+
+    fun onAppBackgrounded() {
+        setMoveInput(0f, 0f)
+        soundManager.stopAmbience()
+        if (_uiState.value.screen == GameScreen.PLAYING) {
+            _uiState.update { it.copy(screen = GameScreen.PAUSED) }
+        }
+    }
+
+    fun onAppResumed() {
+        if (_uiState.value.screen == GameScreen.PLAYING) {
+            soundManager.startAmbience()
+        }
+    }
+
+    override fun onCleared() {
+        proximityJob?.cancel()
+        soundManager.release()
+        super.onCleared()
+    }
+}

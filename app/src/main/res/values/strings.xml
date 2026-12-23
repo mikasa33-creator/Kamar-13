@@ -1,0 +1,55 @@
+<resources>
+    <string name="app_name">Kamar 13</string>
+    <string name="app_subtitle">Penginapan Melati • 02:14</string>
+
+    <string name="action_new_game">Mulai Baru</string>
+    <string name="action_continue">Lanjutkan</string>
+    <string name="action_play_again">Main Lagi</string>
+    <string name="action_title_screen">Layar Judul</string>
+    <string name="action_resume">Kembali</string>
+    <string name="action_pause">Jeda</string>
+    <string name="action_interact">Periksa</string>
+    <string name="action_open">Buka</string>
+    <string name="action_hide">Sembunyi</string>
+    <string name="action_leave_hide">Keluar</string>
+    <string name="action_bag">Tas</string>
+    <string name="action_lantern">Lentera</string>
+    <string name="action_close">Tutup</string>
+    <string name="action_unlock">Buka Kunci</string>
+    <string name="action_respawn">Coba Lagi</string>
+
+    <string name="label_endings">Ending</string>
+    <string name="label_ending_a">Loop Abadi</string>
+    <string name="label_ending_b">Melepaskan</string>
+    <string name="label_ending_c">Kebenaran Sejati</string>
+    <string name="label_inventory">Barang &amp; Petunjuk</string>
+    <string name="label_inventory_empty">Belum ada barang yang ditemukan.</string>
+    <string name="label_sound">Suara</string>
+    <string name="label_haptics">Getar</string>
+    <string name="label_paused">Dijeda</string>
+    <string name="label_caught_title">Ia Menemukanmu</string>
+    <string name="label_caught_desc">Langkah kakimu berhenti tepat di depan bayangan dingin...</string>
+    <string name="label_padlock_title">Gembok Kamar 13</string>
+    <string name="label_padlock_hint">Tiga angka dari masa lalu</string>
+    <string name="label_padlock_wrong">Gembok tidak bergerak...</string>
+    <string name="label_hiding">Bersembunyi di dalam lemari...</string>
+    <string name="label_tap_continue">Ketuk untuk lanjut</string>
+
+    <string name="room_hall">Koridor Utama</string>
+    <string name="room_reception">Kamar 01 • Resepsionis</string>
+    <string name="room_sari">Kamar 02 • Kamar Sari</string>
+    <string name="room_storage">Kamar 03 • Dapur &amp; Arsip</string>
+    <string name="room_13">Kamar 13 • Pintu Terakhir</string>
+
+    <string name="cd_dpad_up">Jalan ke atas</string>
+    <string name="cd_dpad_down">Jalan ke bawah</string>
+    <string name="cd_dpad_left">Jalan ke kiri</string>
+    <string name="cd_dpad_right">Jalan ke kanan</string>
+    <string name="cd_toggle_sound">Alihkan suara</string>
+    <string name="cd_toggle_haptics">Alihkan getar</string>
+    <string name="cd_toggle_lantern">Atur terang lentera</string>
+    <string name="cd_open_bag">Buka tas</string>
+    <string name="cd_pause">Jeda permainan</string>
+    <string name="cd_title_bg">Koridor gelap Penginapan Melati</string>
+    <string name="cd_twist_mirror">Cermin retak dengan pita merah dan melati layu</string>
+</resources>

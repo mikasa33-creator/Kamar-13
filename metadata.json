@@ -1,0 +1,6 @@
+{
+  "name": "Kamar 13",
+  "description": "Game horror 2D top-down bergaya RPG Maker penuh teka-teki dan plot twist.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
