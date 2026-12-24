@@ -25,8 +25,11 @@ import kotlin.math.sin
 import kotlin.random.Random
 
 /**
- * Crash-safe procedural horror SFX & ambience synthesizer using bounded PCM AudioTrack playback.
- * Guards against AudioFlinger track exhaustion, sub-minimum static buffers, and emulator audio errors.
+ * Crash-safe procedural horror audio engine:
+ * - Haunting music-box melody layered with soft rain/wind ambience (louder rain outdoors)
+ * - Distinct per-character typewriter voice blips (RPG Maker style)
+ * - Chapter chime, page rustle, well splash, phone ring, heartbeat, thunder & twist stings
+ * - Bounded Semaphore(3) AudioTrack pool + silence padding to prevent AudioFlinger crashes.
  */
 class SoundManager(context: Context) {
 
@@ -38,6 +41,8 @@ class SoundManager(context: Context) {
     @Volatile var soundEnabled: Boolean = true
     @Volatile var hapticsEnabled: Boolean = true
     @Volatile private var released: Boolean = false
+    @Volatile private var outdoorRainMode: Boolean = false
+    @Volatile private var tensionLevel: Float = 0f
 
     @Volatile private var lastTypeTickMs: Long = 0L
     @Volatile private var lastFootstepMs: Long = 0L
@@ -72,7 +77,9 @@ class SoundManager(context: Context) {
     private val doorCreakSamples by lazy { ensureMinBuffer(generateDoorCreak()) }
     private val lockRattleSamples by lazy { ensureMinBuffer(generateLockRattle()) }
     private val pickupSamples by lazy { ensureMinBuffer(generatePickupChime()) }
-    private val typeTickSamples by lazy { ensureMinBuffer(generateTypeTick()) }
+    private val chimeSamples by lazy { ensureMinBuffer(generateMusicBoxChime()) }
+    private val pageRustleSamples by lazy { ensureMinBuffer(generatePageRustle()) }
+    private val waterSplashSamples by lazy { ensureMinBuffer(generateWaterSplash()) }
     private val switchSamples by lazy { ensureMinBuffer(generateSwitchClick()) }
     private val heartbeatSamples by lazy { ensureMinBuffer(generateHeartbeat()) }
     private val thunderSamples by lazy { ensureMinBuffer(generateThunder()) }
@@ -80,6 +87,19 @@ class SoundManager(context: Context) {
     private val jumpscareSamples by lazy { ensureMinBuffer(generateJumpscare()) }
     private val endingGoodSamples by lazy { ensureMinBuffer(generateMelancholicChord()) }
     private val phoneRingSamples by lazy { ensureMinBuffer(generatePhoneRing()) }
+
+    private val voiceTickMap: Map<String, ShortArray> by lazy {
+        mapOf(
+            "RAKA" to ensureMinBuffer(generateVoiceBlip(430f, 0.032f, 0.11f)),
+            "SARI" to ensureMinBuffer(generateVoiceBlip(640f, 0.034f, 0.10f)),
+            "DARMO" to ensureMinBuffer(generateVoiceBlip(260f, 0.036f, 0.13f)),
+            "NAYA" to ensureMinBuffer(generateVoiceBlip(540f, 0.028f, 0.10f)),
+            "RATNA" to ensureMinBuffer(generateVoiceBlip(490f, 0.038f, 0.10f)),
+            "WHISPER" to ensureMinBuffer(generateVoiceBlip(195f, 0.042f, 0.11f, eerie = true)),
+            "NOTE" to ensureMinBuffer(generateVoiceBlip(820f, 0.020f, 0.06f)),
+            "NARRATOR" to ensureMinBuffer(generateVoiceBlip(350f, 0.022f, 0.065f)),
+        )
+    }
 
     private fun ensureMinBuffer(raw: ShortArray): ShortArray {
         val minSamples = max(raw.size, (minBufferBytes + 1) / 2)
@@ -90,6 +110,14 @@ class SoundManager(context: Context) {
         SystemClock.elapsedRealtime()
     } catch (_: Throwable) {
         System.currentTimeMillis()
+    }
+
+    fun setOutdoorRain(outdoor: Boolean) {
+        outdoorRainMode = outdoor
+    }
+
+    fun updateTension(level: Float) {
+        tensionLevel = level.coerceIn(0f, 1f)
     }
 
     fun playFootstep() {
@@ -114,11 +142,27 @@ class SoundManager(context: Context) {
         vibrate(35L, 130)
     }
 
-    fun playTypeTick() {
+    fun playChime() {
+        if (soundEnabled) playPcm(chimeSamples)
+    }
+
+    fun playPageRustle() {
+        if (soundEnabled) playPcm(pageRustleSamples)
+    }
+
+    fun playWaterSplash() {
+        if (soundEnabled) playPcm(waterSplashSamples)
+        vibrate(28L, 95)
+    }
+
+    fun playTypeTick(speakerKey: String = "NARRATOR") {
         val now = nowMs()
-        if (now - lastTypeTickMs < 75L) return
+        if (now - lastTypeTickMs < 72L) return
         lastTypeTickMs = now
-        if (soundEnabled) playPcm(typeTickSamples)
+        if (soundEnabled) {
+            val samples = voiceTickMap[speakerKey] ?: voiceTickMap.getValue("NARRATOR")
+            playPcm(samples)
+        }
     }
 
     fun playSwitch() {
@@ -169,18 +213,27 @@ class SoundManager(context: Context) {
     fun startAmbience() {
         if (released || ambienceJob?.isActive == true) return
         ambienceJob = scope.launch {
-            val buf = ensureMinBuffer(generateRainDrone())
+            val indoorBuf = ensureMinBuffer(generateIndoorMusicBoxLoop())
+            val outdoorBuf = ensureMinBuffer(generateOutdoorRainLoop())
             var track: AudioTrack? = null
+            var activeOutdoor: Boolean? = null
             try {
                 while (isActive && !released) {
                     if (soundEnabled) {
-                        if (track == null) {
+                        val wantOutdoor = outdoorRainMode
+                        if (track == null || activeOutdoor != wantOutdoor) {
+                            releaseTrackQuietly(track)
+                            track = null
+                            val buf = if (wantOutdoor) outdoorBuf else indoorBuf
                             val candidate = buildStaticTrack(buf, AudioAttributes.CONTENT_TYPE_MUSIC)
                             if (candidate != null) {
                                 try {
                                     candidate.setLoopPoints(0, buf.size, -1)
+                                    val vol = if (wantOutdoor) 0.92f else 0.78f
+                                    candidate.setVolume(vol)
                                     candidate.play()
                                     track = candidate
+                                    activeOutdoor = wantOutdoor
                                 } catch (_: Throwable) {
                                     releaseTrackQuietly(candidate)
                                     delay(1500L)
@@ -188,12 +241,20 @@ class SoundManager(context: Context) {
                             } else {
                                 delay(1500L)
                             }
+                        } else {
+                            // Subtle dynamic swell when entity tension rises
+                            try {
+                                val baseVol = if (activeOutdoor == true) 0.92f else (0.76f + tensionLevel * 0.22f)
+                                track.setVolume(baseVol.coerceIn(0.3f, 1.0f))
+                            } catch (_: Throwable) {
+                            }
                         }
                     } else if (track != null) {
                         releaseTrackQuietly(track)
                         track = null
+                        activeOutdoor = null
                     }
-                    delay(450L)
+                    delay(420L)
                 }
             } finally {
                 releaseTrackQuietly(track)
@@ -231,7 +292,7 @@ class SoundManager(context: Context) {
                 track = buildStaticTrack(samples, AudioAttributes.CONTENT_TYPE_SONIFICATION)
                 if (track != null) {
                     track.play()
-                    val waitMs = ((samples.size * 1000L) / sampleRate).coerceIn(40L, 2200L) + 30L
+                    val waitMs = ((samples.size * 1000L) / sampleRate).coerceIn(35L, 2200L) + 30L
                     delay(waitMs)
                 }
             } catch (_: Throwable) {
@@ -296,6 +357,25 @@ class SoundManager(context: Context) {
         }
     }
 
+    private fun generateVoiceBlip(
+        baseFreq: Float,
+        duration: Float,
+        gain: Float,
+        eerie: Boolean = false,
+    ): ShortArray {
+        val count = (sampleRate * duration).toInt().coerceAtLeast(160)
+        val out = ShortArray(count)
+        for (i in 0 until count) {
+            val t = i.toFloat() / sampleRate
+            val env = (1f - exp(-t * 360f)) * exp(-t * (2.6f / duration))
+            val wobble = if (eerie) sin(2.0 * PI * 28.0 * t) * 18.0 else 0.0
+            val tone = sin(2.0 * PI * (baseFreq + wobble) * t) +
+                0.28 * sin(2.0 * PI * (baseFreq * 2.02) * t)
+            out[i] = ((tone * env * gain).coerceIn(-1.0, 1.0) * Short.MAX_VALUE).toInt().toShort()
+        }
+        return out
+    }
+
     private fun generateFootstep(): ShortArray {
         val count = (sampleRate * 0.08f).toInt()
         val rng = Random(12)
@@ -340,7 +420,7 @@ class SoundManager(context: Context) {
     }
 
     private fun generatePickupChime(): ShortArray {
-        val count = (sampleRate * 0.45f).toInt()
+        val count = (sampleRate * 0.48f).toInt()
         val out = ShortArray(count)
         val notes = floatArrayOf(440f, 523.25f, 659.25f)
         for (i in 0 until count) {
@@ -350,22 +430,63 @@ class SoundManager(context: Context) {
                 val start = idx * 0.07f
                 if (t >= start) {
                     val lt = t - start
-                    sum += sin(2.0 * PI * f * lt) * exp(-lt * 9f) * (1f - exp(-lt * 200f))
+                    sum += sin(2.0 * PI * f * lt) * exp(-lt * 8.5f) * (1f - exp(-lt * 200f))
                 }
             }
-            out[i] = ((sum * 0.20).coerceIn(-1.0, 1.0) * Short.MAX_VALUE).toInt().toShort()
+            out[i] = ((sum * 0.22).coerceIn(-1.0, 1.0) * Short.MAX_VALUE).toInt().toShort()
         }
         return out
     }
 
-    private fun generateTypeTick(): ShortArray {
-        val count = (sampleRate * 0.024f).toInt()
+    private fun generateMusicBoxChime(): ShortArray {
+        val count = (sampleRate * 0.95f).toInt()
         val out = ShortArray(count)
+        val notes = floatArrayOf(523.25f, 659.25f, 783.99f, 987.77f)
         for (i in 0 until count) {
             val t = i.toFloat() / sampleRate
-            val env = exp(-t * 140f)
-            val s = sin(2.0 * PI * 760.0 * t) * env * 0.08
-            out[i] = (s.coerceIn(-1.0, 1.0) * Short.MAX_VALUE).toInt().toShort()
+            var sum = 0.0
+            notes.forEachIndexed { idx, f ->
+                val start = idx * 0.095f
+                if (t >= start) {
+                    val lt = t - start
+                    val bell = sin(2.0 * PI * f * lt) + 0.35 * sin(2.0 * PI * f * 2.0 * lt) * exp(-lt * 7f)
+                    sum += bell * exp(-lt * 4.2f) * (1f - exp(-lt * 260f))
+                }
+            }
+            out[i] = ((sum * 0.16).coerceIn(-1.0, 1.0) * Short.MAX_VALUE).toInt().toShort()
+        }
+        return out
+    }
+
+    private fun generatePageRustle(): ShortArray {
+        val count = (sampleRate * 0.14f).toInt()
+        val rng = Random(44)
+        val out = ShortArray(count)
+        var last = 0f
+        for (i in 0 until count) {
+            val t = i.toFloat() / sampleRate
+            val w = rng.nextFloat() * 2f - 1f
+            val hp = w - last
+            last = w * 0.7f
+            val env = sin(PI * (t / 0.14f)).toFloat()
+            out[i] = ((hp * env * 0.16).coerceIn(-1.0, 1.0) * Short.MAX_VALUE).toInt().toShort()
+        }
+        return out
+    }
+
+    private fun generateWaterSplash(): ShortArray {
+        val count = (sampleRate * 0.48f).toInt()
+        val rng = Random(88)
+        val out = ShortArray(count)
+        var last = 0f
+        for (i in 0 until count) {
+            val t = i.toFloat() / sampleRate
+            val w = rng.nextFloat() * 2f - 1f
+            last = last * 0.80f + w * 0.20f
+            val plop = sin(2.0 * PI * (280.0 + 360.0 * t) * t) * exp(-t * 22f)
+            val env = exp(-t * 5.2f)
+            val s = (plop * 0.35 + last * env * 0.45).coerceIn(-1.0, 1.0)
+            out[i] = (s * Short.MAX_VALUE).toInt().toShort()
         }
         return out
     }
@@ -483,18 +604,61 @@ class SoundManager(context: Context) {
         return out
     }
 
-    private fun generateRainDrone(): ShortArray {
-        val dur = 2.4f
+    /**
+     * 8-second haunting A-minor music-box lullaby over faint distant rain and deep room tone.
+     */
+    private fun generateIndoorMusicBoxLoop(): ShortArray {
+        val dur = 8.0f
         val count = (sampleRate * dur).toInt()
         val rng = Random(31)
+        val out = ShortArray(count)
+        // Delicate minor-key notes: (startSec, freqHz)
+        val melody = listOf(
+            0.2f to 440.0f, 1.0f to 523.25f, 1.8f to 493.88f, 2.6f to 392.0f,
+            3.6f to 349.23f, 4.4f to 440.0f, 5.2f to 329.63f, 6.4f to 392.0f,
+        )
+        var last = 0f
+        for (i in 0 until count) {
+            val t = i.toFloat() / sampleRate
+            val white = rng.nextFloat() * 2f - 1f
+            last = last * 0.87f + white * 0.13f
+            val drone = sin(2.0 * PI * 55.0 * t) * 0.055 + sin(2.0 * PI * 82.41 * t) * 0.032
+
+            var box = 0.0
+            for ((st, f) in melody) {
+                val lt = t - st
+                if (lt in 0f..1.8f) {
+                    val env = (1f - exp(-lt * 240f)) * exp(-lt * 2.55f)
+                    val tone = sin(2.0 * PI * f * lt) + 0.25 * sin(2.0 * PI * f * 2.0 * lt) * exp(-lt * 6f)
+                    box += tone * env
+                }
+            }
+            // Crossfade seam slightly so loop is seamless
+            val fadeIn = (t / 0.12f).coerceIn(0f, 1f)
+            val fadeOut = ((dur - t) / 0.12f).coerceIn(0f, 1f)
+            val edge = fadeIn * fadeOut
+            val s = (last * 0.065 + drone + box * 0.085 * edge).coerceIn(-1.0, 1.0)
+            out[i] = (s * Short.MAX_VALUE).toInt().toShort()
+        }
+        return out
+    }
+
+    /**
+     * Richer outdoor rain ambience for Taman Melati (GARDEN) with gentle wind sway.
+     */
+    private fun generateOutdoorRainLoop(): ShortArray {
+        val dur = 3.2f
+        val count = (sampleRate * dur).toInt()
+        val rng = Random(71)
         val out = ShortArray(count)
         var last = 0f
         for (i in 0 until count) {
             val t = i.toFloat() / sampleRate
             val white = rng.nextFloat() * 2f - 1f
-            last = last * 0.86f + white * 0.14f
-            val drone = sin(2.0 * PI * 58.0 * t) * 0.08 + sin(2.0 * PI * 61.5 * t) * 0.05
-            val s = (last * 0.09 + drone * 0.22).coerceIn(-1.0, 1.0)
+            last = last * 0.78f + white * 0.22f
+            val wind = 0.75 + 0.25 * sin(2.0 * PI * (t / dur))
+            val lowHum = sin(2.0 * PI * 65.4 * t) * 0.035
+            val s = (last * 0.22 * wind + lowHum).coerceIn(-1.0, 1.0)
             out[i] = (s * Short.MAX_VALUE).toInt().toShort()
         }
         return out

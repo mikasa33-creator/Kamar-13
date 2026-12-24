@@ -41,6 +41,7 @@ fun HorrorCanvas(
     canMove: Boolean,
     flags: Set<StoryFlag>,
     nearbyTarget: InteractTarget?,
+    graphicsQuality: GraphicsQuality = GraphicsQuality.HIGH,
     onDangerTick: (Float) -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -51,6 +52,12 @@ fun HorrorCanvas(
             carpet = ImageBitmap.imageResource(res, R.drawable.img_tex_carpet),
             wall = ImageBitmap.imageResource(res, R.drawable.img_tex_wall),
             stone = ImageBitmap.imageResource(res, R.drawable.img_tex_stone),
+            spriteRaka = ImageBitmap.imageResource(res, R.drawable.img_sprite_raka),
+            spriteSari = ImageBitmap.imageResource(res, R.drawable.img_sprite_sari),
+            spriteShadow = ImageBitmap.imageResource(res, R.drawable.img_sprite_shadow),
+            spriteDarmo = ImageBitmap.imageResource(res, R.drawable.img_sprite_darmo),
+            spriteNaya = ImageBitmap.imageResource(res, R.drawable.img_sprite_naya),
+            spriteRatna = ImageBitmap.imageResource(res, R.drawable.img_sprite_ratna),
         )
     }
 
@@ -121,8 +128,13 @@ fun HorrorCanvas(
         // Deep obsidian outer void
         drawRect(color = ObsidianBg)
 
-        // Responsive tile sizing for phones, foldables, and tablets
-        val tileSize = min(w / 9.2f, h / 11.5f).coerceIn(38f * density, 74f * density).coerceAtLeast(16f)
+        // Responsive tile sizing for portrait phones, landscape phones, foldables, and tablets
+        val isLandscape = w > h
+        val tileSize = if (isLandscape) {
+            min(w / 14.5f, h / 8.2f).coerceIn(32f * density, 74f * density).coerceAtLeast(16f)
+        } else {
+            min(w / 9.2f, h / 11.5f).coerceIn(38f * density, 74f * density).coerceAtLeast(16f)
+        }
 
         // Smooth camera centered on player with crash-safe range ordering
         val roomPxW = room.width * tileSize
@@ -176,58 +188,65 @@ fun HorrorCanvas(
             }
         }
 
-        // 2. Soft diagonal moonlight shafts streaming from rainy windows
-        for (ty in 0 until room.height) {
-            for (tx in 0 until room.width) {
-                if (room.tiles[ty][tx] == TileType.WINDOW_WALL && ty < room.height - 1) {
-                    val sx = offsetX + tx * tileSize
-                    val sy = offsetY + (ty + 1) * tileSize
-                    val moonAlpha = if (engine.lightningAlpha > 0.15f) 0.25f else 0.12f
-                    val shaft = Path().apply {
-                        moveTo(sx + tileSize * 0.16f, sy)
-                        lineTo(sx + tileSize * 0.84f, sy)
-                        lineTo(sx + tileSize * 0.56f, sy + tileSize * 2.1f)
-                        lineTo(sx - tileSize * 0.28f, sy + tileSize * 2.1f)
-                        close()
+        // 2. Soft diagonal moonlight shafts streaming from rainy windows (Medium/High)
+        if (graphicsQuality != GraphicsQuality.LOW) {
+            for (ty in 0 until room.height) {
+                for (tx in 0 until room.width) {
+                    if (room.tiles[ty][tx] == TileType.WINDOW_WALL && ty < room.height - 1) {
+                        val sx = offsetX + tx * tileSize
+                        val sy = offsetY + (ty + 1) * tileSize
+                        val moonAlpha = if (engine.lightningAlpha > 0.15f) 0.25f else 0.12f
+                        val shaft = Path().apply {
+                            moveTo(sx + tileSize * 0.16f, sy)
+                            lineTo(sx + tileSize * 0.84f, sy)
+                            lineTo(sx + tileSize * 0.56f, sy + tileSize * 2.1f)
+                            lineTo(sx - tileSize * 0.28f, sy + tileSize * 2.1f)
+                            close()
+                        }
+                        drawPath(
+                            path = shaft,
+                            brush = Brush.verticalGradient(
+                                colors = listOf(Color(0xFFC2DCFF).copy(alpha = moonAlpha), Color.Transparent),
+                                startY = sy,
+                                endY = sy + tileSize * 2.1f,
+                            ),
+                        )
                     }
-                    drawPath(
-                        path = shaft,
-                        brush = Brush.verticalGradient(
-                            colors = listOf(Color(0xFFC2DCFF).copy(alpha = moonAlpha), Color.Transparent),
-                            startY = sy,
-                            endY = sy + tileSize * 2.1f,
-                        ),
-                    )
                 }
             }
         }
 
-        // 3. Flickering vintage corridor wall sconces in HALL
+        // 3. Flickering vintage corridor wall sconces in wide HALL
         if (room.id == RoomId.HALL) {
-            val sFlicker = 0.88f + 0.12f * sin(time * 7.8f)
-            val sRad = (tileSize * 1.85f * sFlicker).coerceAtLeast(12f)
-            for ((stx, sty) in listOf(2.5f to 1.15f, 8.5f to 1.15f)) {
+            val sFlicker = if (graphicsQuality == GraphicsQuality.HIGH) 0.88f + 0.12f * sin(time * 7.8f) else 0.94f
+            val sRad = (tileSize * 2.0f * sFlicker).coerceAtLeast(12f)
+            for ((stx, sty) in listOf(3.0f to 1.15f, 8.5f to 1.15f, 14.5f to 1.15f)) {
                 val scx = offsetX + stx * tileSize
                 val scy = offsetY + sty * tileSize
-                drawCircle(
-                    brush = Brush.radialGradient(
-                        colors = listOf(LanternGlow.copy(alpha = 0.28f), LanternAmber.copy(alpha = 0.08f), Color.Transparent),
-                        center = Offset(scx, scy),
+                if (graphicsQuality != GraphicsQuality.LOW) {
+                    drawCircle(
+                        brush = Brush.radialGradient(
+                            colors = listOf(LanternGlow.copy(alpha = 0.26f), LanternAmber.copy(alpha = 0.08f), Color.Transparent),
+                            center = Offset(scx, scy),
+                            radius = sRad,
+                        ),
                         radius = sRad,
-                    ),
-                    radius = sRad,
-                    center = Offset(scx, scy),
-                )
+                        center = Offset(scx, scy),
+                    )
+                }
                 drawCircle(LanternGlow.copy(alpha = 0.92f), tileSize * 0.068f, Offset(scx, scy - tileSize * 0.16f))
             }
         }
 
-        // 4. Floating jasmine petals in Room 13, Sari's room, and Garden
-        if (room.id == RoomId.ROOM_13 || room.id == RoomId.SARI_ROOM || room.id == RoomId.GARDEN) {
+        // 4. Floating jasmine petals in Room 13, Chapel, Sari's room, and Garden (Medium/High)
+        if (graphicsQuality != GraphicsQuality.LOW &&
+            (room.id == RoomId.ROOM_13 || room.id == RoomId.SARI_ROOM || room.id == RoomId.GARDEN || room.id == RoomId.CHAPEL)
+        ) {
             val petalPositions = when (room.id) {
-                RoomId.ROOM_13 -> listOf(3.4f to 3.0f, 4.6f to 3.2f, 3.8f to 4.2f, 5.1f to 4.6f, 2.9f to 4.9f, 4.3f to 2.4f, 5.8f to 3.6f)
-                RoomId.GARDEN -> listOf(2.2f to 2.6f, 3.2f to 4.8f, 5.2f to 3.4f, 6.4f to 5.4f, 7.2f to 4.0f, 4.1f to 5.8f)
-                else -> listOf(2.4f to 2.5f, 2.9f to 2.2f, 3.6f to 3.1f, 6.2f to 2.8f)
+                RoomId.ROOM_13 -> listOf(3.8f to 3.0f, 5.2f to 3.4f, 4.4f to 4.8f, 6.2f to 4.6f, 3.2f to 5.4f, 5.6f to 2.5f, 7.0f to 3.8f)
+                RoomId.CHAPEL -> listOf(3.6f to 2.8f, 6.8f to 2.6f, 4.2f to 4.8f, 7.2f to 4.4f, 5.4f to 6.0f)
+                RoomId.GARDEN -> listOf(2.8f to 2.8f, 4.4f to 5.4f, 7.2f to 3.4f, 9.2f to 5.8f, 11.4f to 4.2f, 5.6f to 6.4f)
+                else -> listOf(3.0f to 2.8f, 4.2f to 2.2f, 6.4f to 3.6f, 8.6f to 2.8f)
             }
             for ((idx, pos) in petalPositions.withIndex()) {
                 val driftX = sin(time * 0.85f + idx * 1.4f) * tileSize * 0.10f
@@ -240,8 +259,10 @@ fun HorrorCanvas(
             }
         }
 
-        // 5. Soft rolling mist wisps near the floor for painterly atmospheric depth
-        if (room.id == RoomId.HALL || room.id == RoomId.GARDEN || room.id == RoomId.ROOM_13) {
+        // 5. Soft rolling mist wisps near the floor for painterly atmospheric depth (High only)
+        if (graphicsQuality == GraphicsQuality.HIGH &&
+            (room.id == RoomId.HALL || room.id == RoomId.GARDEN || room.id == RoomId.ROOM_13)
+        ) {
             val mistColor = if (room.id == RoomId.GARDEN) Color(0xFFBFE0FF) else JasmineCream
             for (k in 0..2) {
                 val mx = offsetX + ((k * 0.36f + time * 0.025f) % 1.0f) * roomPxW
@@ -259,51 +280,67 @@ fun HorrorCanvas(
             }
         }
 
-        // 6. Anime-style Player sprite (Raka)
+        // 6. Redesigned hand-painted anime chibi Player sprite (Raka)
         if (!engine.isHiding) {
-            drawPlayerSprite(
+            val bob = engine.getWalkBob() * tileSize
+            val tilt = if (engine.isMoving) sin(engine.walkAnimPhase) * 4.2f else 0f
+            val breathe = sin(time * 2.5f) * tileSize * 0.02f
+            drawCharacterBitmap(
+                bitmap = textures.spriteRaka,
                 cx = offsetX + engine.playerX * tileSize,
-                cy = offsetY + engine.playerY * tileSize,
-                tileSize = tileSize,
-                dir = engine.playerDir,
-                walkPhase = engine.walkAnimPhase,
-                bob = engine.getWalkBob() * tileSize,
-                lanternBright = engine.lanternBright,
-                time = time,
+                footY = offsetY + engine.playerY * tileSize + tileSize * 0.34f + bob,
+                targetH = tileSize * 1.44f + breathe,
+                flipX = engine.playerDir == Direction.RIGHT,
+                tiltDeg = tilt,
+                auraColor = if (engine.lanternBright) LanternGlow.copy(alpha = 0.24f) else LanternAmber.copy(alpha = 0.10f),
+                auraRadius = tileSize * 0.90f,
             )
         }
 
-        // 7. Stalking Shadow Entity in corridor
+        // 7. Redesigned Shadow Entity in corridor
         if (engine.entity.visibleAlpha > 0.02f && room.id == RoomId.HALL) {
-            drawShadowEntity(
-                cx = offsetX + engine.entity.x * tileSize,
-                cy = offsetY + engine.entity.y * tileSize,
-                tileSize = tileSize,
+            val jitterX = sin(engine.entity.glitchPhase * 4.5f) * (if (engine.entity.chasing) 6.5f else 2.2f)
+            val floatY = sin(engine.entity.glitchPhase * 1.6f) * tileSize * 0.11f
+            drawCharacterBitmap(
+                bitmap = textures.spriteShadow,
+                cx = offsetX + engine.entity.x * tileSize + jitterX,
+                footY = offsetY + engine.entity.y * tileSize + tileSize * 0.36f + floatY,
+                targetH = tileSize * 1.62f,
                 alpha = engine.entity.visibleAlpha,
-                glitchPhase = engine.entity.glitchPhase,
-                chasing = engine.entity.chasing,
+                auraColor = BloodCrimson.copy(alpha = if (engine.entity.chasing) 0.45f else 0.22f),
+                auraRadius = tileSize * 1.25f,
             )
         }
 
-        // 8. Drifting dust motes / warm glowing embers inside Room 13
-        for ((idx, m) in engine.dustMotes.withIndex()) {
-            if (m.x < room.width && m.y < room.height) {
-                val moteColor = if (room.id == RoomId.ROOM_13 && idx % 3 == 0) {
-                    LanternAmber.copy(alpha = (m.alpha * 1.15f).coerceAtMost(0.85f))
-                } else {
-                    LanternGlow.copy(alpha = m.alpha * 0.65f)
+        // 8. Drifting dust motes / warm glowing embers (scaled by GraphicsQuality)
+        if (graphicsQuality != GraphicsQuality.LOW) {
+            val stepMote = if (graphicsQuality == GraphicsQuality.MEDIUM) 2 else 1
+            for ((idx, m) in engine.dustMotes.withIndex()) {
+                if (idx % stepMote != 0) continue
+                if (m.x < room.width && m.y < room.height) {
+                    val moteColor = if (room.id == RoomId.ROOM_13 && idx % 3 == 0) {
+                        LanternAmber.copy(alpha = (m.alpha * 1.15f).coerceAtMost(0.85f))
+                    } else {
+                        LanternGlow.copy(alpha = m.alpha * 0.65f)
+                    }
+                    drawCircle(
+                        color = moteColor,
+                        radius = m.size * density * 0.64f,
+                        center = Offset(offsetX + m.x * tileSize, offsetY + m.y * tileSize),
+                    )
                 }
-                drawCircle(
-                    color = moteColor,
-                    radius = m.size * density * 0.64f,
-                    center = Offset(offsetX + m.x * tileSize, offsetY + m.y * tileSize),
-                )
             }
         }
 
-        // 9. Diagonal rain streaks in outdoor Garden
+        // 9. Diagonal rain streaks in outdoor Garden (density scaled by GraphicsQuality)
         if (room.isOutdoorRain) {
-            for (r in engine.rainDrops) {
+            val rainStep = when (graphicsQuality) {
+                GraphicsQuality.LOW -> 3
+                GraphicsQuality.MEDIUM -> 2
+                GraphicsQuality.HIGH -> 1
+            }
+            for ((idx, r) in engine.rainDrops.withIndex()) {
+                if (idx % rainStep != 0) continue
                 val rx = r.x * w
                 val ry = r.y * h
                 val len = r.length * h
@@ -319,7 +356,11 @@ fun HorrorCanvas(
         // 10. Dynamic warm lantern pool + moody darkness shroud
         val playerScreenX = offsetX + engine.playerX * tileSize
         val playerScreenY = offsetY + engine.playerY * tileSize
-        val flicker = 1f + sin(time * 9.5f) * 0.03f + sin(time * 17.3f) * 0.02f
+        val flicker = if (graphicsQuality == GraphicsQuality.HIGH) {
+            1f + sin(time * 9.5f) * 0.03f + sin(time * 17.3f) * 0.02f
+        } else {
+            1f
+        }
         val lanternBaseRadius = (when {
             room.id == RoomId.ROOM_13 -> tileSize * 5.2f
             room.id == RoomId.GARDEN -> tileSize * 4.4f

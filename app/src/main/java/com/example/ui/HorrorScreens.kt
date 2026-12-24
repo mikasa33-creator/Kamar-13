@@ -54,10 +54,13 @@ import androidx.compose.material.icons.rounded.FlashlightOn
 import androidx.compose.material.icons.rounded.KeyboardArrowDown
 import androidx.compose.material.icons.rounded.KeyboardArrowUp
 import androidx.compose.material.icons.rounded.Lock
+import androidx.compose.material.icons.rounded.Map
 import androidx.compose.material.icons.rounded.Pause
 import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.material.icons.rounded.RecordVoiceOver
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Search
+import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.Vibration
 import androidx.compose.material.icons.rounded.Visibility
 import androidx.compose.material.icons.rounded.VolumeOff
@@ -102,13 +105,17 @@ import com.example.game.DialogueChoice
 import com.example.game.DialogueLine
 import com.example.game.EndingType
 import com.example.game.GameScreen
+import com.example.game.GraphicsQuality
 import com.example.game.HorrorCanvas
 import com.example.game.HorrorUiState
 import com.example.game.ItemId
 import com.example.game.PortraitId
 import com.example.game.PrologueBackdrop
 import com.example.game.PrologueSlide
+import com.example.game.RoomId
+import com.example.game.ScreenOrientationMode
 import com.example.game.Speaker
+import com.example.game.StoryFlag
 import com.example.game.StoryScript
 import com.example.ui.theme.AgedAsh
 import com.example.ui.theme.BloodCrimson
@@ -135,10 +142,12 @@ fun Kamar13Screen(
     val nearbyTarget by viewModel.nearbyTarget.collectAsStateWithLifecycle()
 
     BackHandler(
-        enabled = state.showInventory || state.showPadlock || state.screen != GameScreen.TITLE,
+        enabled = state.showSettings || state.showInventory || state.showMap || state.showPadlock || state.screen != GameScreen.TITLE,
     ) {
         when {
+            state.showSettings -> viewModel.toggleSettings(false)
             state.showInventory -> viewModel.toggleInventory(false)
+            state.showMap -> viewModel.toggleMap(false)
             state.showPadlock -> viewModel.closePadlock()
             state.activeDialogue != null -> viewModel.advanceDialogue()
             state.screen == GameScreen.PROLOGUE -> viewModel.returnToTitle()
@@ -155,12 +164,25 @@ fun Kamar13Screen(
             .background(ObsidianBg),
     ) {
         when (state.screen) {
-            GameScreen.TITLE -> TitleScreen(
-                state = state,
-                onNewGame = viewModel::startNewGame,
-                onToggleSound = viewModel::toggleSound,
-                onToggleHaptics = viewModel::toggleHaptics,
-            )
+            GameScreen.TITLE -> {
+                TitleScreen(
+                    state = state,
+                    onNewGame = viewModel::startNewGame,
+                    onToggleSound = viewModel::toggleSound,
+                    onToggleHaptics = viewModel::toggleHaptics,
+                    onOpenSettings = { viewModel.toggleSettings(true) },
+                )
+                if (state.showSettings) {
+                    SettingsModal(
+                        state = state,
+                        onToggleSound = viewModel::toggleSound,
+                        onToggleHaptics = viewModel::toggleHaptics,
+                        onSelectGraphics = viewModel::setGraphicsQuality,
+                        onSelectOrientation = viewModel::setOrientationMode,
+                        onDismiss = { viewModel.toggleSettings(false) },
+                    )
+                }
+            }
 
             GameScreen.PROLOGUE -> {
                 val slides = remember { StoryScript.prologue() }
@@ -169,7 +191,7 @@ fun Kamar13Screen(
                     slide = slide,
                     slideIndex = state.prologueIndex,
                     totalSlides = slides.size,
-                    onTypeTick = { viewModel.soundManager.playTypeTick() },
+                    onTypeTick = { viewModel.soundManager.playTypeTick(slide.speaker.name) },
                     onAdvance = viewModel::advancePrologue,
                     onSkip = viewModel::skipPrologue,
                 )
@@ -179,6 +201,7 @@ fun Kamar13Screen(
                 val canMove = state.screen == GameScreen.PLAYING &&
                     state.activeDialogue == null &&
                     !state.showInventory &&
+                    !state.showMap &&
                     !state.showPadlock
 
                 HorrorCanvas(
@@ -186,6 +209,7 @@ fun Kamar13Screen(
                     canMove = canMove,
                     flags = state.flags,
                     nearbyTarget = nearbyTarget,
+                    graphicsQuality = state.graphicsQuality,
                     onDangerTick = viewModel::onDangerTick,
                     modifier = Modifier.fillMaxSize(),
                 )
@@ -222,6 +246,7 @@ fun Kamar13Screen(
                     state = state,
                     onPause = viewModel::pauseGame,
                     onToggleLantern = viewModel::toggleLantern,
+                    onOpenMap = { viewModel.toggleMap(true) },
                     onOpenBag = { viewModel.toggleInventory(true) },
                 )
 
@@ -297,9 +322,10 @@ fun Kamar13Screen(
                 }
 
                 // Mobile touch controls (D-Pad + Action button) when not in dialogue/modal
-                if (state.activeDialogue == null && !state.showInventory && !state.showPadlock && state.screen == GameScreen.PLAYING) {
+                if (state.activeDialogue == null && !state.showInventory && !state.showMap && !state.showPadlock && state.screen == GameScreen.PLAYING) {
                     ControlsOverlay(
                         actionLabel = state.nearbyActionLabel,
+                        isNpc = state.nearbyIsNpc,
                         isHiding = state.isHiding,
                         onDirectionChange = viewModel::setMoveInput,
                         onInteract = viewModel::onInteractPressed,
@@ -311,7 +337,7 @@ fun Kamar13Screen(
                     DialogueBox(
                         line = line,
                         inventory = state.inventory.toSet(),
-                        onTypeTick = { viewModel.soundManager.playTypeTick() },
+                        onTypeTick = { viewModel.soundManager.playTypeTick(line.speaker.name) },
                         onAdvance = viewModel::advanceDialogue,
                         onSelectChoice = viewModel::selectChoice,
                         modifier = Modifier
@@ -330,11 +356,22 @@ fun Kamar13Screen(
                     )
                 }
 
-                // Inventory / Clues Drawer Modal
+                // Inventory / Story Journal Drawer Modal
                 if (state.showInventory) {
                     InventoryModal(
                         items = state.inventory,
+                        flags = state.flags,
                         onDismiss = { viewModel.toggleInventory(false) },
+                    )
+                }
+
+                // Mini-Map Modal showing all 8 rooms
+                if (state.showMap) {
+                    MapModal(
+                        currentRoom = state.currentRoom,
+                        objectiveRoom = state.objectiveRoom,
+                        flags = state.flags,
+                        onDismiss = { viewModel.toggleMap(false) },
                     )
                 }
 
@@ -347,6 +384,8 @@ fun Kamar13Screen(
                         onTitle = viewModel::returnToTitle,
                         onToggleSound = viewModel::toggleSound,
                         onToggleHaptics = viewModel::toggleHaptics,
+                        onSelectGraphics = viewModel::setGraphicsQuality,
+                        onSelectOrientation = viewModel::setOrientationMode,
                     )
                 }
             }
@@ -372,6 +411,7 @@ private fun TitleScreen(
     onNewGame: () -> Unit,
     onToggleSound: () -> Unit,
     onToggleHaptics: () -> Unit,
+    onOpenSettings: () -> Unit,
 ) {
     val inf = rememberInfiniteTransition(label = "titlePulse")
     val flickerAlpha by inf.animateFloat(
@@ -400,21 +440,26 @@ private fun TitleScreen(
             modifier = Modifier.fillMaxSize(),
             contentScale = ContentScale.Crop,
         )
-        // Subtle anime-style diagonal rain streaks behind title UI
-        Canvas(modifier = Modifier.fillMaxSize()) {
-            val w = size.width
-            val h = size.height
-            if (w <= 1f || h <= 1f) return@Canvas
-            for ((sx, sy, lenNorm) in titleDrops) {
-                val y = ((sy + rainPhase) % 1.15f - 0.08f) * h
-                val x = ((sx - rainPhase * 0.22f + 1f) % 1.1f) * w
-                val len = lenNorm * h
-                drawLine(
-                    color = Color(0xFFD0E4FF).copy(alpha = 0.20f),
-                    start = Offset(x, y),
-                    end = Offset(x - len * 0.22f, y + len),
-                    strokeWidth = 1.3f * density,
-                )
+        // Subtle anime-style diagonal rain streaks behind title UI (scaled by graphics quality)
+        if (state.graphicsQuality != GraphicsQuality.LOW) {
+            val step = if (state.graphicsQuality == GraphicsQuality.MEDIUM) 2 else 1
+            Canvas(modifier = Modifier.fillMaxSize()) {
+                val w = size.width
+                val h = size.height
+                if (w <= 1f || h <= 1f) return@Canvas
+                for ((idx, drop) in titleDrops.withIndex()) {
+                    if (idx % step != 0) continue
+                    val (sx, sy, lenNorm) = drop
+                    val y = ((sy + rainPhase) % 1.15f - 0.08f) * h
+                    val x = ((sx - rainPhase * 0.22f + 1f) % 1.1f) * w
+                    val len = lenNorm * h
+                    drawLine(
+                        color = Color(0xFFD0E4FF).copy(alpha = 0.20f),
+                        start = Offset(x, y),
+                        end = Offset(x - len * 0.22f, y + len),
+                        strokeWidth = 1.3f * density,
+                    )
+                }
             }
         }
         // Dramatic top & bottom vignette for legible typography
@@ -486,6 +531,20 @@ private fun TitleScreen(
                         Icon(
                             imageVector = Icons.Rounded.Vibration,
                             contentDescription = stringResource(R.string.cd_toggle_haptics),
+                            modifier = Modifier.size(20.dp),
+                        )
+                    }
+                    IconButton(
+                        onClick = onOpenSettings,
+                        modifier = Modifier.testTag("title_settings_button"),
+                        colors = IconButtonDefaults.iconButtonColors(
+                            containerColor = PanelDark,
+                            contentColor = LanternGlow,
+                        ),
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.Settings,
+                            contentDescription = stringResource(R.string.cd_open_settings),
                             modifier = Modifier.size(20.dp),
                         )
                     }
@@ -757,17 +816,25 @@ private fun PrologueScreen(
                     PortraitId.RAKA -> R.drawable.img_portrait_raka
                     PortraitId.SARI -> R.drawable.img_portrait_sari
                     PortraitId.SHADOW -> R.drawable.img_portrait_shadow
+                    PortraitId.DARMO -> R.drawable.img_portrait_darmo
+                    PortraitId.NAYA -> R.drawable.img_portrait_naya
+                    PortraitId.RATNA -> R.drawable.img_portrait_ratna
                     PortraitId.NONE -> null
                 }
                 if (portraitRes != null) {
                     val borderCol = when (portrait) {
                         PortraitId.SHADOW -> BloodCrimson
                         PortraitId.SARI -> WhisperRose
+                        PortraitId.NAYA -> Color(0xFF7FD9B8)
+                        PortraitId.RATNA -> Color(0xFFD0A8E8)
                         else -> BrassBorder
                     }
                     val portraitCd = when (portrait) {
                         PortraitId.RAKA -> R.string.cd_portrait_raka
                         PortraitId.SARI -> R.string.cd_portrait_sari
+                        PortraitId.DARMO -> R.string.cd_portrait_darmo
+                        PortraitId.NAYA -> R.string.cd_portrait_naya
+                        PortraitId.RATNA -> R.string.cd_portrait_ratna
                         else -> R.string.cd_portrait_shadow
                     }
                     Surface(
@@ -916,16 +983,19 @@ private fun HorrorHud(
     state: HorrorUiState,
     onPause: () -> Unit,
     onToggleLantern: () -> Unit,
+    onOpenMap: () -> Unit,
     onOpenBag: () -> Unit,
 ) {
     val roomName = stringResource(
         when (state.currentRoom) {
-            com.example.game.RoomId.HALL -> R.string.room_hall
-            com.example.game.RoomId.RECEPTION -> R.string.room_reception
-            com.example.game.RoomId.SARI_ROOM -> R.string.room_sari
-            com.example.game.RoomId.STORAGE -> R.string.room_storage
-            com.example.game.RoomId.GARDEN -> R.string.room_garden
-            com.example.game.RoomId.ROOM_13 -> R.string.room_13
+            RoomId.HALL -> R.string.room_hall
+            RoomId.RECEPTION -> R.string.room_reception
+            RoomId.SARI_ROOM -> R.string.room_sari
+            RoomId.STORAGE -> R.string.room_storage
+            RoomId.LIBRARY -> R.string.room_library
+            RoomId.CHAPEL -> R.string.room_chapel
+            RoomId.GARDEN -> R.string.room_garden
+            RoomId.ROOM_13 -> R.string.room_13
         }
     )
 
@@ -960,7 +1030,7 @@ private fun HorrorHud(
                 }
             }
 
-            // Right utility icons (Lantern stealth toggle, Bag, Pause)
+            // Right utility icons (Lantern stealth toggle, Map, Bag/Journal, Pause)
             Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                 IconButton(
                     onClick = onToggleLantern,
@@ -973,6 +1043,21 @@ private fun HorrorHud(
                     Icon(
                         imageVector = if (state.lanternBright) Icons.Rounded.FlashlightOn else Icons.Rounded.FlashlightOff,
                         contentDescription = stringResource(R.string.cd_toggle_lantern),
+                        modifier = Modifier.size(21.dp),
+                    )
+                }
+
+                IconButton(
+                    onClick = onOpenMap,
+                    modifier = Modifier.testTag("map_button"),
+                    colors = IconButtonDefaults.iconButtonColors(
+                        containerColor = PanelDark,
+                        contentColor = LanternGlow,
+                    ),
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.Map,
+                        contentDescription = stringResource(R.string.cd_open_map),
                         modifier = Modifier.size(21.dp),
                     )
                 }
@@ -1050,6 +1135,7 @@ private fun HorrorHud(
 @Composable
 private fun ControlsOverlay(
     actionLabel: String?,
+    isNpc: Boolean,
     isHiding: Boolean,
     onDirectionChange: (Float, Float) -> Unit,
     onInteract: () -> Unit,
@@ -1091,8 +1177,8 @@ private fun ControlsOverlay(
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 Icon(
-                    imageVector = Icons.Rounded.Search,
-                    contentDescription = stringResource(R.string.action_interact),
+                    imageVector = if (isNpc) Icons.Rounded.RecordVoiceOver else Icons.Rounded.Search,
+                    contentDescription = stringResource(if (isNpc) R.string.action_talk else R.string.action_interact),
                     tint = if (enabled) LanternGlow else AgedAsh.copy(alpha = 0.4f),
                     modifier = Modifier.size(26.dp),
                 )
@@ -1306,18 +1392,26 @@ private fun DialogueBox(
                 PortraitId.RAKA -> R.drawable.img_portrait_raka
                 PortraitId.SARI -> R.drawable.img_portrait_sari
                 PortraitId.SHADOW -> R.drawable.img_portrait_shadow
+                PortraitId.DARMO -> R.drawable.img_portrait_darmo
+                PortraitId.NAYA -> R.drawable.img_portrait_naya
+                PortraitId.RATNA -> R.drawable.img_portrait_ratna
                 PortraitId.NONE -> null
             }
             if (portraitRes != null) {
-                val alignRight = portrait == PortraitId.SARI || portrait == PortraitId.SHADOW
+                val alignRight = portrait == PortraitId.SARI || portrait == PortraitId.SHADOW || portrait == PortraitId.NAYA
                 val frameBorder = when (portrait) {
                     PortraitId.SHADOW -> BloodCrimson
                     PortraitId.SARI -> WhisperRose.copy(alpha = 0.85f)
+                    PortraitId.NAYA -> Color(0xFF7FD9B8)
+                    PortraitId.RATNA -> Color(0xFFD0A8E8)
                     else -> BrassBorder
                 }
                 val cdRes = when (portrait) {
                     PortraitId.RAKA -> R.string.cd_portrait_raka
                     PortraitId.SARI -> R.string.cd_portrait_sari
+                    PortraitId.DARMO -> R.string.cd_portrait_darmo
+                    PortraitId.NAYA -> R.string.cd_portrait_naya
+                    PortraitId.RATNA -> R.string.cd_portrait_ratna
                     else -> R.string.cd_portrait_shadow
                 }
                 Box(
@@ -1529,8 +1623,12 @@ private fun DigitWheel(value: Int, onInc: () -> Unit, onDec: () -> Unit) {
 @Composable
 private fun InventoryModal(
     items: List<ItemId>,
+    flags: Set<StoryFlag>,
     onDismiss: () -> Unit,
 ) {
+    var selectedTab by remember { mutableIntStateOf(0) } // 0 = Jurnal, 1 = Barang
+    val journalEntries = remember(flags, items) { StoryScript.computeJournalEntries(flags, items.toSet()) }
+
     Box(
         modifier = Modifier
             .fillMaxSize()
@@ -1549,8 +1647,8 @@ private fun InventoryModal(
             border = BorderStroke(1.6.dp, BrassBorder),
             modifier = Modifier
                 .fillMaxWidth()
-                .widthIn(max = 420.dp)
-                .heightIn(max = 480.dp)
+                .widthIn(max = 440.dp)
+                .heightIn(max = 520.dp)
                 .clickable(
                     interactionSource = remember { MutableInteractionSource() },
                     indication = null,
@@ -1568,48 +1666,465 @@ private fun InventoryModal(
                         style = MaterialTheme.typography.titleLarge,
                         color = JasmineCream,
                     )
-                    IconButton(onClick = onDismiss) {
+                    IconButton(
+                        onClick = onDismiss,
+                        modifier = Modifier.testTag("inventory_close_button"),
+                    ) {
                         Icon(Icons.Rounded.Close, contentDescription = stringResource(R.string.action_close), tint = JasmineCream)
                     }
                 }
 
-                Spacer(Modifier.height(10.dp))
+                Spacer(Modifier.height(8.dp))
 
-                if (items.isEmpty()) {
-                    Text(
-                        text = stringResource(R.string.label_inventory_empty),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = AgedAsh,
-                        modifier = Modifier.padding(vertical = 24.dp),
-                    )
-                } else {
+                // Toggle tabs: Jurnal Cerita & Barang
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    Surface(
+                        onClick = { selectedTab = 0 },
+                        shape = RoundedCornerShape(6.dp),
+                        color = if (selectedTab == 0) LanternAmber else ObsidianBg.copy(alpha = 0.6f),
+                        border = BorderStroke(1.dp, if (selectedTab == 0) LanternAmber else BrassSoft),
+                        modifier = Modifier
+                            .weight(1f)
+                            .heightIn(min = 48.dp)
+                            .testTag("tab_journal"),
+                    ) {
+                        Box(contentAlignment = Alignment.Center) {
+                            Text(
+                                text = "${stringResource(R.string.label_journal)} (${journalEntries.size})",
+                                style = MaterialTheme.typography.labelLarge,
+                                color = if (selectedTab == 0) ObsidianBg else JasmineCream,
+                            )
+                        }
+                    }
+                    Surface(
+                        onClick = { selectedTab = 1 },
+                        shape = RoundedCornerShape(6.dp),
+                        color = if (selectedTab == 1) LanternAmber else ObsidianBg.copy(alpha = 0.6f),
+                        border = BorderStroke(1.dp, if (selectedTab == 1) LanternAmber else BrassSoft),
+                        modifier = Modifier
+                            .weight(1f)
+                            .heightIn(min = 48.dp)
+                            .testTag("tab_items"),
+                    ) {
+                        Box(contentAlignment = Alignment.Center) {
+                            Text(
+                                text = "${stringResource(R.string.label_items)} (${items.size})",
+                                style = MaterialTheme.typography.labelLarge,
+                                color = if (selectedTab == 1) ObsidianBg else JasmineCream,
+                            )
+                        }
+                    }
+                }
+
+                Spacer(Modifier.height(12.dp))
+
+                if (selectedTab == 0) {
                     Column(
                         modifier = Modifier.verticalScroll(rememberScrollState()),
                         verticalArrangement = Arrangement.spacedBy(10.dp),
                     ) {
-                        for (item in items) {
+                        for (entry in journalEntries) {
                             Surface(
                                 shape = RoundedCornerShape(6.dp),
                                 color = ObsidianBg.copy(alpha = 0.65f),
-                                border = BorderStroke(1.dp, BrassSoft),
+                                border = BorderStroke(1.dp, BrassSoft.copy(alpha = 0.8f)),
                                 modifier = Modifier.fillMaxWidth(),
                             ) {
                                 Column(modifier = Modifier.padding(12.dp)) {
                                     Text(
-                                        text = item.title,
+                                        text = entry.title,
                                         style = MaterialTheme.typography.labelLarge,
                                         color = LanternGlow,
                                     )
                                     Spacer(Modifier.height(4.dp))
                                     Text(
-                                        text = item.description,
+                                        text = entry.body,
                                         style = MaterialTheme.typography.bodyMedium,
-                                        color = JasmineCream.copy(alpha = 0.85f),
+                                        color = JasmineCream.copy(alpha = 0.9f),
                                     )
                                 }
                             }
                         }
                     }
+                } else {
+                    if (items.isEmpty()) {
+                        Text(
+                            text = stringResource(R.string.label_inventory_empty),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = AgedAsh,
+                            modifier = Modifier.padding(vertical = 24.dp),
+                        )
+                    } else {
+                        Column(
+                            modifier = Modifier.verticalScroll(rememberScrollState()),
+                            verticalArrangement = Arrangement.spacedBy(10.dp),
+                        ) {
+                            for (item in items) {
+                                Surface(
+                                    shape = RoundedCornerShape(6.dp),
+                                    color = ObsidianBg.copy(alpha = 0.65f),
+                                    border = BorderStroke(1.dp, BrassSoft),
+                                    modifier = Modifier.fillMaxWidth(),
+                                ) {
+                                    Column(modifier = Modifier.padding(12.dp)) {
+                                        Text(
+                                            text = item.title,
+                                            style = MaterialTheme.typography.labelLarge,
+                                            color = LanternGlow,
+                                        )
+                                        Spacer(Modifier.height(4.dp))
+                                        Text(
+                                            text = item.description,
+                                            style = MaterialTheme.typography.bodyMedium,
+                                            color = JasmineCream.copy(alpha = 0.85f),
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun MapModal(
+    currentRoom: RoomId,
+    objectiveRoom: RoomId,
+    flags: Set<StoryFlag>,
+    onDismiss: () -> Unit,
+) {
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(ObsidianBg.copy(alpha = 0.80f))
+            .clickable(
+                interactionSource = remember { MutableInteractionSource() },
+                indication = null,
+                onClick = onDismiss,
+            )
+            .padding(20.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        Surface(
+            shape = RoundedCornerShape(10.dp),
+            color = PanelElevated,
+            border = BorderStroke(1.6.dp, BrassBorder),
+            modifier = Modifier
+                .fillMaxWidth()
+                .widthIn(max = 460.dp)
+                .clickable(
+                    interactionSource = remember { MutableInteractionSource() },
+                    indication = null,
+                    onClick = {},
+                )
+                .testTag("map_modal"),
+        ) {
+            Column(
+                modifier = Modifier.padding(20.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        text = stringResource(R.string.label_map),
+                        style = MaterialTheme.typography.titleLarge,
+                        color = JasmineCream,
+                    )
+                    IconButton(onClick = onDismiss) {
+                        Icon(Icons.Rounded.Close, contentDescription = stringResource(R.string.action_close), tint = JasmineCream)
+                    }
+                }
+
+                // Top wing: Kamar 02 | Kamar 13 | Kamar 05
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    MapRoomNode("02\nSari", RoomId.SARI_ROOM, currentRoom, objectiveRoom, false, Modifier.weight(1f))
+                    MapRoomNode("13\nTerakhir", RoomId.ROOM_13, currentRoom, objectiveRoom, StoryFlag.ROOM13_UNLOCKED !in flags, Modifier.weight(1f))
+                    MapRoomNode("05\nIbu Ratna", RoomId.CHAPEL, currentRoom, objectiveRoom, false, Modifier.weight(1f))
+                }
+
+                // Middle wing: Kamar 01 | Koridor Utama | Kamar 03 | Taman
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    MapRoomNode("01\nPak Darmo", RoomId.RECEPTION, currentRoom, objectiveRoom, false, Modifier.weight(1f))
+                    MapRoomNode("Koridor\nUtama", RoomId.HALL, currentRoom, objectiveRoom, false, Modifier.weight(1.3f))
+                    MapRoomNode("03\nArsip", RoomId.STORAGE, currentRoom, objectiveRoom, false, Modifier.weight(0.95f))
+                    MapRoomNode("Taman\nMelati", RoomId.GARDEN, currentRoom, objectiveRoom, false, Modifier.weight(0.95f))
+                }
+
+                // Bottom wing: Kamar 04 (Naya)
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.Center,
+                ) {
+                    MapRoomNode("04 • Ruang Baca\n(Naya)", RoomId.LIBRARY, currentRoom, objectiveRoom, false, Modifier.fillMaxWidth(0.55f))
+                }
+
+                Spacer(Modifier.height(2.dp))
+                Text(
+                    text = stringResource(R.string.label_map_hint),
+                    style = MaterialTheme.typography.bodyMedium.copy(fontSize = 11.sp),
+                    color = AgedAsh,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun MapRoomNode(
+    label: String,
+    roomId: RoomId,
+    currentRoom: RoomId,
+    objectiveRoom: RoomId,
+    locked: Boolean,
+    modifier: Modifier = Modifier,
+) {
+    val isCurrent = roomId == currentRoom
+    val isObjective = roomId == objectiveRoom && !isCurrent
+    val borderCol = when {
+        isCurrent -> LanternAmber
+        locked -> BloodCrimson.copy(alpha = 0.7f)
+        isObjective -> Color(0xFF7FD9B8)
+        else -> BrassSoft.copy(alpha = 0.45f)
+    }
+    val bgCol = when {
+        isCurrent -> Color(0x66402B20)
+        locked -> Color(0x55301319)
+        else -> ObsidianBg.copy(alpha = 0.72f)
+    }
+
+    Surface(
+        shape = RoundedCornerShape(6.dp),
+        color = bgCol,
+        border = BorderStroke(if (isCurrent || isObjective) 1.8.dp else 1.dp, borderCol),
+        modifier = modifier.height(60.dp),
+    ) {
+        Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(4.dp)) {
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                Text(
+                    text = if (isObjective) "● $label" else label,
+                    style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp, lineHeight = 13.sp),
+                    color = if (isCurrent) LanternGlow else if (locked) WhisperRose else JasmineCream,
+                    textAlign = TextAlign.Center,
+                )
+                if (locked) {
+                    Icon(
+                        Icons.Rounded.Lock,
+                        contentDescription = null,
+                        tint = BloodCrimson,
+                        modifier = Modifier.size(11.dp),
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun SettingsOptionSection(
+    state: HorrorUiState,
+    onSelectGraphics: (GraphicsQuality) -> Unit,
+    onSelectOrientation: (ScreenOrientationMode) -> Unit,
+) {
+    Column(
+        modifier = Modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Text(
+            text = stringResource(R.string.label_graphics),
+            style = MaterialTheme.typography.labelLarge,
+            color = LanternGlow,
+        )
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            GraphicsQuality.entries.forEach { quality ->
+                val selected = state.graphicsQuality == quality
+                Surface(
+                    onClick = { onSelectGraphics(quality) },
+                    shape = RoundedCornerShape(6.dp),
+                    color = if (selected) LanternAmber.copy(alpha = 0.22f) else ObsidianBg,
+                    border = BorderStroke(if (selected) 1.4.dp else 1.dp, if (selected) LanternAmber else BrassSoft),
+                    modifier = Modifier
+                        .weight(1f)
+                        .minimumInteractiveComponentSize()
+                        .testTag("graphics_${quality.id}_button"),
+                ) {
+                    Text(
+                        text = quality.label,
+                        style = MaterialTheme.typography.labelMedium,
+                        color = if (selected) LanternGlow else AgedAsh,
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier.padding(vertical = 12.dp, horizontal = 4.dp),
+                    )
+                }
+            }
+        }
+        Text(
+            text = stringResource(R.string.label_graphics_hint),
+            style = MaterialTheme.typography.bodySmall,
+            color = AgedAsh.copy(alpha = 0.85f),
+        )
+
+        Spacer(Modifier.height(4.dp))
+
+        Text(
+            text = stringResource(R.string.label_orientation),
+            style = MaterialTheme.typography.labelLarge,
+            color = LanternGlow,
+        )
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            ScreenOrientationMode.entries.forEach { mode ->
+                val selected = state.orientationMode == mode
+                Surface(
+                    onClick = { onSelectOrientation(mode) },
+                    shape = RoundedCornerShape(6.dp),
+                    color = if (selected) LanternAmber.copy(alpha = 0.22f) else ObsidianBg,
+                    border = BorderStroke(if (selected) 1.4.dp else 1.dp, if (selected) LanternAmber else BrassSoft),
+                    modifier = Modifier
+                        .weight(1f)
+                        .minimumInteractiveComponentSize()
+                        .testTag("orientation_${mode.id}_button"),
+                ) {
+                    Text(
+                        text = mode.label,
+                        style = MaterialTheme.typography.labelMedium,
+                        color = if (selected) LanternGlow else AgedAsh,
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier.padding(vertical = 12.dp, horizontal = 4.dp),
+                    )
+                }
+            }
+        }
+        Text(
+            text = stringResource(R.string.label_orientation_hint),
+            style = MaterialTheme.typography.bodySmall,
+            color = AgedAsh.copy(alpha = 0.85f),
+        )
+    }
+}
+
+@Composable
+private fun SettingsModal(
+    state: HorrorUiState,
+    onToggleSound: () -> Unit,
+    onToggleHaptics: () -> Unit,
+    onSelectGraphics: (GraphicsQuality) -> Unit,
+    onSelectOrientation: (ScreenOrientationMode) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(ObsidianBg.copy(alpha = 0.78f))
+            .padding(20.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        Surface(
+            shape = RoundedCornerShape(10.dp),
+            color = PanelElevated,
+            border = BorderStroke(1.6.dp, BrassBorder),
+            modifier = Modifier
+                .fillMaxWidth()
+                .widthIn(max = 380.dp),
+        ) {
+            Column(
+                modifier = Modifier
+                    .verticalScroll(rememberScrollState())
+                    .padding(20.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        text = stringResource(R.string.label_settings),
+                        style = MaterialTheme.typography.headlineMedium,
+                        color = JasmineCream,
+                    )
+                    IconButton(
+                        onClick = onDismiss,
+                        modifier = Modifier.testTag("settings_modal_close"),
+                    ) {
+                        Icon(Icons.Rounded.Close, contentDescription = stringResource(R.string.action_close), tint = AgedAsh)
+                    }
+                }
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Surface(
+                        onClick = onToggleSound,
+                        shape = RoundedCornerShape(6.dp),
+                        color = ObsidianBg,
+                        border = BorderStroke(1.dp, if (state.soundEnabled) LanternAmber else BrassSoft),
+                        modifier = Modifier.weight(1f).minimumInteractiveComponentSize(),
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 12.dp),
+                            horizontalArrangement = Arrangement.Center,
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Icon(
+                                if (state.soundEnabled) Icons.Rounded.VolumeUp else Icons.Rounded.VolumeOff,
+                                contentDescription = null,
+                                tint = JasmineCream,
+                                modifier = Modifier.size(18.dp),
+                            )
+                            Spacer(Modifier.width(6.dp))
+                            Text(stringResource(R.string.label_sound), style = MaterialTheme.typography.labelMedium, color = JasmineCream)
+                        }
+                    }
+                    Surface(
+                        onClick = onToggleHaptics,
+                        shape = RoundedCornerShape(6.dp),
+                        color = ObsidianBg,
+                        border = BorderStroke(1.dp, if (state.hapticsEnabled) LanternAmber else BrassSoft),
+                        modifier = Modifier.weight(1f).minimumInteractiveComponentSize(),
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 12.dp),
+                            horizontalArrangement = Arrangement.Center,
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Icon(Icons.Rounded.Vibration, contentDescription = null, tint = JasmineCream, modifier = Modifier.size(18.dp))
+                            Spacer(Modifier.width(6.dp))
+                            Text(stringResource(R.string.label_haptics), style = MaterialTheme.typography.labelMedium, color = JasmineCream)
+                        }
+                    }
+                }
+                SettingsOptionSection(
+                    state = state,
+                    onSelectGraphics = onSelectGraphics,
+                    onSelectOrientation = onSelectOrientation,
+                )
+                Button(
+                    onClick = onDismiss,
+                    modifier = Modifier.fillMaxWidth().height(48.dp),
+                    shape = RoundedCornerShape(6.dp),
+                    colors = ButtonDefaults.buttonColors(containerColor = LanternAmber, contentColor = ObsidianBg),
+                ) {
+                    Text(stringResource(R.string.action_close), style = MaterialTheme.typography.labelLarge)
                 }
             }
         }
@@ -1624,22 +2139,26 @@ private fun PauseModal(
     onTitle: () -> Unit,
     onToggleSound: () -> Unit,
     onToggleHaptics: () -> Unit,
+    onSelectGraphics: (GraphicsQuality) -> Unit,
+    onSelectOrientation: (ScreenOrientationMode) -> Unit,
 ) {
     Box(
         modifier = Modifier
             .fillMaxSize()
             .background(ObsidianBg.copy(alpha = 0.72f))
-            .padding(24.dp),
+            .padding(20.dp),
         contentAlignment = Alignment.Center,
     ) {
         Surface(
             shape = RoundedCornerShape(10.dp),
             color = PanelElevated,
             border = BorderStroke(1.6.dp, BrassBorder),
-            modifier = Modifier.fillMaxWidth().widthIn(max = 340.dp),
+            modifier = Modifier.fillMaxWidth().widthIn(max = 380.dp),
         ) {
             Column(
-                modifier = Modifier.padding(22.dp),
+                modifier = Modifier
+                    .verticalScroll(rememberScrollState())
+                    .padding(20.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
@@ -1650,11 +2169,11 @@ private fun PauseModal(
                         shape = RoundedCornerShape(6.dp),
                         color = ObsidianBg,
                         border = BorderStroke(1.dp, if (state.soundEnabled) LanternAmber else BrassSoft),
-                        modifier = Modifier.minimumInteractiveComponentSize(),
+                        modifier = Modifier.weight(1f).minimumInteractiveComponentSize(),
                     ) {
                         Row(
-                            modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
-                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+                            horizontalArrangement = Arrangement.Center,
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
                             Icon(
@@ -1663,6 +2182,7 @@ private fun PauseModal(
                                 tint = JasmineCream,
                                 modifier = Modifier.size(18.dp),
                             )
+                            Spacer(Modifier.width(6.dp))
                             Text(stringResource(R.string.label_sound), style = MaterialTheme.typography.labelMedium, color = JasmineCream)
                         }
                     }
@@ -1671,18 +2191,24 @@ private fun PauseModal(
                         shape = RoundedCornerShape(6.dp),
                         color = ObsidianBg,
                         border = BorderStroke(1.dp, if (state.hapticsEnabled) LanternAmber else BrassSoft),
-                        modifier = Modifier.minimumInteractiveComponentSize(),
+                        modifier = Modifier.weight(1f).minimumInteractiveComponentSize(),
                     ) {
                         Row(
-                            modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
-                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+                            horizontalArrangement = Arrangement.Center,
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
                             Icon(Icons.Rounded.Vibration, contentDescription = null, tint = JasmineCream, modifier = Modifier.size(18.dp))
+                            Spacer(Modifier.width(6.dp))
                             Text(stringResource(R.string.label_haptics), style = MaterialTheme.typography.labelMedium, color = JasmineCream)
                         }
                     }
                 }
+                SettingsOptionSection(
+                    state = state,
+                    onSelectGraphics = onSelectGraphics,
+                    onSelectOrientation = onSelectOrientation,
+                )
                 Button(
                     onClick = onResume,
                     modifier = Modifier.fillMaxWidth().height(50.dp).testTag("resume_button"),
@@ -1812,11 +2338,17 @@ private fun EndingScreen(
                 PortraitId.RAKA -> R.drawable.img_portrait_raka
                 PortraitId.SARI -> R.drawable.img_portrait_sari
                 PortraitId.SHADOW -> R.drawable.img_portrait_shadow
+                PortraitId.DARMO -> R.drawable.img_portrait_darmo
+                PortraitId.NAYA -> R.drawable.img_portrait_naya
+                PortraitId.RATNA -> R.drawable.img_portrait_ratna
                 PortraitId.NONE -> null
             }
             val endingPortraitCd = when (ending.portrait) {
                 PortraitId.RAKA -> R.string.cd_portrait_raka
                 PortraitId.SARI -> R.string.cd_portrait_sari
+                PortraitId.DARMO -> R.string.cd_portrait_darmo
+                PortraitId.NAYA -> R.string.cd_portrait_naya
+                PortraitId.RATNA -> R.string.cd_portrait_ratna
                 else -> R.string.cd_portrait_shadow
             }
 

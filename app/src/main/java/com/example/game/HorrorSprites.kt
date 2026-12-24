@@ -496,3 +496,229 @@ internal fun DrawScope.drawShadowEntity(
         )
     }
 }
+
+internal fun DrawScope.drawDarmoSprite(
+    cx: Float,
+    cy: Float,
+    s: Float,
+    time: Float,
+) {
+    val ink = (s * 0.025f).coerceIn(1.3f, 2.6f)
+    val breathe = sin(time * 1.9f) * s * 0.015f
+    val y = cy + breathe
+
+    // Subtle warm lantern glow beside Pak Darmo
+    drawCircle(
+        brush = Brush.radialGradient(
+            colors = listOf(LanternAmber.copy(alpha = 0.28f), Color.Transparent),
+            center = Offset(cx, y - s * 0.02f),
+            radius = (s * 0.72f).coerceAtLeast(10f),
+        ),
+        radius = (s * 0.72f).coerceAtLeast(10f),
+        center = Offset(cx, y - s * 0.02f),
+    )
+    drawOval(
+        color = Color(0x990A040C),
+        topLeft = Offset(cx - s * 0.28f, cy + s * 0.16f),
+        size = Size(s * 0.56f, s * 0.22f),
+    )
+    // Brown watchman vest over cream shirt
+    val vest = Path().apply {
+        moveTo(cx - s * 0.18f, y - s * 0.06f)
+        lineTo(cx + s * 0.18f, y - s * 0.06f)
+        quadraticTo(cx + s * 0.27f, y + s * 0.16f, cx + s * 0.23f, y + s * 0.30f)
+        quadraticTo(cx, y + s * 0.34f, cx - s * 0.23f, y + s * 0.30f)
+        quadraticTo(cx - s * 0.27f, y + s * 0.16f, cx - s * 0.18f, y - s * 0.06f)
+        close()
+    }
+    drawPath(vest, Color(0xFF6B4A31))
+    drawPath(vest, InkOutline, style = Stroke(width = ink, join = StrokeJoin.Round))
+    drawRect(Color(0xFFE7DAC7), Offset(cx - s * 0.07f, y - s * 0.04f), Size(s * 0.14f, s * 0.28f))
+
+    // Face with warm skin & gentle dark eyes
+    val headCy = y - s * 0.22f
+    drawCircle(Color(0xFFDAB090), s * 0.19f, Offset(cx, headCy))
+    drawCircle(InkOutline, s * 0.19f, Offset(cx, headCy), style = Stroke(width = ink))
+    for (sign in listOf(-1f, 1f)) {
+        val ex = cx + sign * s * 0.07f
+        drawCircle(InkOutline, s * 0.025f, Offset(ex, headCy + s * 0.02f))
+    }
+    // Silver mustache
+    drawArc(
+        color = Color(0xFFD9D4CF),
+        startAngle = 200f,
+        sweepAngle = 140f,
+        useCenter = false,
+        topLeft = Offset(cx - s * 0.08f, headCy + s * 0.06f),
+        size = Size(s * 0.16f, s * 0.07f),
+        style = Stroke(width = ink * 1.15f, cap = StrokeCap.Round),
+    )
+    // Iconic dark velvet peci cap
+    drawRoundRect(
+        color = Color(0xFF1F1C26),
+        topLeft = Offset(cx - s * 0.19f, headCy - s * 0.26f),
+        size = Size(s * 0.38f, s * 0.20f),
+        cornerRadius = CornerRadius(s * 0.06f, s * 0.06f),
+    )
+    drawRoundRect(
+        color = InkOutline,
+        topLeft = Offset(cx - s * 0.19f, headCy - s * 0.26f),
+        size = Size(s * 0.38f, s * 0.20f),
+        cornerRadius = CornerRadius(s * 0.06f, s * 0.06f),
+        style = Stroke(width = ink),
+    )
+    // Tiny antique lantern in left hand
+    drawCircle(LanternGlow.copy(alpha = 0.9f), s * 0.075f, Offset(cx + s * 0.28f, y + s * 0.10f))
+    drawCircle(InkOutline, s * 0.075f, Offset(cx + s * 0.28f, y + s * 0.10f), style = Stroke(width = ink * 0.7f))
+}
+
+internal fun DrawScope.drawNayaSprite(
+    cx: Float,
+    cy: Float,
+    s: Float,
+    time: Float,
+) {
+    val ink = (s * 0.025f).coerceIn(1.3f, 2.6f)
+    val breathe = sin(time * 2.5f + 1.2f) * s * 0.015f
+    val y = cy + breathe
+
+    // Soft mint-cyan journal aura
+    drawCircle(
+        brush = Brush.radialGradient(
+            colors = listOf(Color(0xFF7FD9B8).copy(alpha = 0.26f), Color.Transparent),
+            center = Offset(cx, y - s * 0.02f),
+            radius = (s * 0.72f).coerceAtLeast(10f),
+        ),
+        radius = (s * 0.72f).coerceAtLeast(10f),
+        center = Offset(cx, y - s * 0.02f),
+    )
+    drawOval(
+        color = Color(0x990A040C),
+        topLeft = Offset(cx - s * 0.27f, cy + s * 0.16f),
+        size = Size(s * 0.54f, s * 0.22f),
+    )
+    // Emerald cardigan
+    val cardigan = Path().apply {
+        moveTo(cx - s * 0.17f, y - s * 0.05f)
+        lineTo(cx + s * 0.17f, y - s * 0.05f)
+        quadraticTo(cx + s * 0.26f, y + s * 0.18f, cx + s * 0.21f, y + s * 0.30f)
+        quadraticTo(cx, y + s * 0.33f, cx - s * 0.21f, y + s * 0.30f)
+        quadraticTo(cx - s * 0.26f, y + s * 0.18f, cx - s * 0.17f, y - s * 0.05f)
+        close()
+    }
+    drawPath(cardigan, Color(0xFF2E6B5D))
+    drawPath(cardigan, InkOutline, style = Stroke(width = ink, join = StrokeJoin.Round))
+    drawRect(JasmineCream.copy(alpha = 0.9f), Offset(cx - s * 0.06f, y - s * 0.04f), Size(s * 0.12f, s * 0.24f))
+
+    // Bob hair silhouette behind face
+    val headCy = y - s * 0.21f
+    drawRoundRect(
+        color = Color(0xFF2C1E26),
+        topLeft = Offset(cx - s * 0.23f, headCy - s * 0.20f),
+        size = Size(s * 0.46f, s * 0.39f),
+        cornerRadius = CornerRadius(s * 0.14f, s * 0.14f),
+    )
+    // Face
+    drawCircle(Color(0xFFF5D8C4), s * 0.18f, Offset(cx, headCy))
+    drawCircle(InkOutline, s * 0.18f, Offset(cx, headCy), style = Stroke(width = ink))
+    // Round glasses + glint
+    for (sign in listOf(-1f, 1f)) {
+        val ex = cx + sign * s * 0.07f
+        drawCircle(Color(0xFF243B3A), s * 0.025f, Offset(ex, headCy + s * 0.01f))
+        drawCircle(LanternGlow, s * 0.052f, Offset(ex, headCy + s * 0.01f), style = Stroke(width = ink * 0.72f))
+    }
+    // Bob bangs
+    val bangs = Path().apply {
+        moveTo(cx - s * 0.21f, headCy - s * 0.02f)
+        quadraticTo(cx - s * 0.20f, headCy - s * 0.23f, cx, headCy - s * 0.23f)
+        quadraticTo(cx + s * 0.20f, headCy - s * 0.23f, cx + s * 0.21f, headCy - s * 0.02f)
+        quadraticTo(cx, headCy - s * 0.12f, cx - s * 0.21f, headCy - s * 0.02f)
+        close()
+    }
+    drawPath(bangs, Color(0xFF2C1E26))
+    // Leather notebook in right hand
+    drawRoundRect(
+        color = Color(0xFF6B4229),
+        topLeft = Offset(cx - s * 0.30f, y + s * 0.04f),
+        size = Size(s * 0.14f, s * 0.19f),
+        cornerRadius = CornerRadius(3f, 3f),
+    )
+    drawRoundRect(
+        color = InkOutline,
+        topLeft = Offset(cx - s * 0.30f, y + s * 0.04f),
+        size = Size(s * 0.14f, s * 0.19f),
+        cornerRadius = CornerRadius(3f, 3f),
+        style = Stroke(width = ink * 0.7f),
+    )
+}
+
+internal fun DrawScope.drawRatnaSprite(
+    cx: Float,
+    cy: Float,
+    s: Float,
+    time: Float,
+) {
+    val ink = (s * 0.025f).coerceIn(1.3f, 2.6f)
+    val breathe = sin(time * 1.8f + 2.4f) * s * 0.015f
+    val y = cy + breathe
+
+    // Soft lavender spiritual aura
+    drawCircle(
+        brush = Brush.radialGradient(
+            colors = listOf(Color(0xFFD0A8E8).copy(alpha = 0.30f), Color.Transparent),
+            center = Offset(cx, y - s * 0.04f),
+            radius = (s * 0.80f).coerceAtLeast(10f),
+        ),
+        radius = (s * 0.80f).coerceAtLeast(10f),
+        center = Offset(cx, y - s * 0.04f),
+    )
+    drawOval(
+        color = Color(0x990A040C),
+        topLeft = Offset(cx - s * 0.28f, cy + s * 0.16f),
+        size = Size(s * 0.56f, s * 0.22f),
+    )
+    // Graceful muted plum kebaya & shawl
+    val kebaya = Path().apply {
+        moveTo(cx - s * 0.16f, y - s * 0.05f)
+        lineTo(cx + s * 0.16f, y - s * 0.05f)
+        quadraticTo(cx + s * 0.29f, y + s * 0.18f, cx + s * 0.24f, y + s * 0.32f)
+        quadraticTo(cx, y + s * 0.36f, cx - s * 0.24f, y + s * 0.32f)
+        quadraticTo(cx - s * 0.29f, y + s * 0.18f, cx - s * 0.16f, y - s * 0.05f)
+        close()
+    }
+    drawPath(kebaya, Color(0xFF5A3D61))
+    drawPath(kebaya, InkOutline, style = Stroke(width = ink, join = StrokeJoin.Round))
+    // Embroidered cream shawl line
+    drawLine(JasmineCream.copy(alpha = 0.72f), Offset(cx - s * 0.13f, y - s * 0.02f), Offset(cx + s * 0.12f, y + s * 0.26f), ink * 1.4f)
+
+    // Bun hairstyle with white jasmine blossom
+    val headCy = y - s * 0.21f
+    drawCircle(Color(0xFF2B2230), s * 0.11f, Offset(cx, headCy - s * 0.21f))
+    drawCircle(Color(0xFFF3ECE4), s * 0.048f, Offset(cx + s * 0.09f, headCy - s * 0.18f))
+    drawCircle(Color(0xFFEED0BF), s * 0.18f, Offset(cx, headCy))
+    drawCircle(InkOutline, s * 0.18f, Offset(cx, headCy), style = Stroke(width = ink))
+    // Calm dark eyes
+    for (sign in listOf(-1f, 1f)) {
+        val ex = cx + sign * s * 0.068f
+        drawOval(Color(0xFF291A2E), Offset(ex - s * 0.028f, headCy - s * 0.01f), Size(s * 0.056f, s * 0.066f))
+    }
+    // Silver-streaked dark bangs
+    val hair = Path().apply {
+        moveTo(cx - s * 0.19f, headCy - s * 0.03f)
+        quadraticTo(cx - s * 0.20f, headCy - s * 0.23f, cx, headCy - s * 0.23f)
+        quadraticTo(cx + s * 0.20f, headCy - s * 0.23f, cx + s * 0.19f, headCy - s * 0.03f)
+        quadraticTo(cx, headCy - s * 0.11f, cx - s * 0.19f, headCy - s * 0.03f)
+        close()
+    }
+    drawPath(hair, Color(0xFF2D2533))
+    drawArc(
+        color = Color(0xFFD6CEDC).copy(alpha = 0.65f),
+        startAngle = 215f,
+        sweepAngle = 70f,
+        useCenter = false,
+        topLeft = Offset(cx - s * 0.13f, headCy - s * 0.18f),
+        size = Size(s * 0.26f, s * 0.15f),
+        style = Stroke(width = ink, cap = StrokeCap.Round),
+    )
+}
+

@@ -21,9 +21,9 @@ class HorrorEngine(
     val currentRoom: RoomDefinition
         get() = rooms.getValue(currentRoomId)
 
-    var playerX: Float = 6.0f
+    var playerX: Float = 8.5f
         private set
-    var playerY: Float = 6.0f
+    var playerY: Float = 8.2f
         private set
     var playerDir: Direction = Direction.UP
         private set
@@ -86,8 +86,8 @@ class HorrorEngine(
         repeat(24) {
             dustMotes.add(
                 DustMote(
-                    x = rng.nextFloat() * 12f,
-                    y = rng.nextFloat() * 9f,
+                    x = rng.nextFloat() * 18f,
+                    y = rng.nextFloat() * 11f,
                     vx = (rng.nextFloat() - 0.5f) * 0.22f,
                     vy = -0.06f - rng.nextFloat() * 0.14f,
                     size = 1.4f + rng.nextFloat() * 2.2f,
@@ -115,8 +115,8 @@ class HorrorEngine(
 
     fun resetNewGame() {
         currentRoomId = RoomId.HALL
-        playerX = 6.0f
-        playerY = 6.8f
+        playerX = 8.5f
+        playerY = 8.2f
         playerDir = Direction.UP
         isHiding = false
         lanternBright = true
@@ -132,8 +132,8 @@ class HorrorEngine(
         entity.active = false
         entity.chasing = false
         entity.visibleAlpha = 0f
-        entity.x = 2.2f
-        entity.y = 4.2f
+        entity.x = 2.6f
+        entity.y = 5.0f
         entity.dir = 1f
         caughtFired = false
         nextLightningTimer = 5.5f
@@ -141,13 +141,13 @@ class HorrorEngine(
 
     fun respawnAtHallSafe() {
         currentRoomId = RoomId.HALL
-        playerX = 6.0f
-        playerY = 6.8f
+        playerX = 8.5f
+        playerY = 8.2f
         playerDir = Direction.UP
         isHiding = false
         lanternBright = true
-        entity.x = 2.0f
-        entity.y = 4.2f
+        entity.x = 2.4f
+        entity.y = 5.0f
         entity.dir = 1f
         entity.chasing = false
         dangerLevel = 0f
@@ -160,8 +160,8 @@ class HorrorEngine(
     fun activateEntity() {
         if (!entity.active) {
             entity.active = true
-            entity.x = 1.8f
-            entity.y = 4.3f
+            entity.x = 2.4f
+            entity.y = 5.0f
             entity.dir = 1f
         }
     }
@@ -184,7 +184,9 @@ class HorrorEngine(
 
     fun findNearbyInteractable(): InteractTarget? {
         if (isHiding) {
-            return currentRoom.interactables.firstOrNull { it.isHideSpot }
+            return currentRoom.interactables
+                .filter { it.isHideSpot }
+                .minByOrNull { hypot(it.tx + 0.5f - playerX, it.ty + 0.5f - playerY) }
         }
         val lookX = playerX + when (playerDir) {
             Direction.LEFT -> -0.65f
@@ -234,8 +236,8 @@ class HorrorEngine(
                     onDoorEnter?.invoke(door.targetRoom)
                     // Relocate entity away from doorway when re-entering hall
                     if (door.targetRoom == RoomId.HALL && entity.active) {
-                        entity.x = if (playerX < 6f) 9.8f else 2.0f
-                        entity.y = 4.3f
+                        entity.x = if (playerX < 9f) 14.5f else 2.6f
+                        entity.y = 5.0f
                     }
                 }
                 pendingDoor = null
@@ -361,11 +363,13 @@ class HorrorEngine(
 
     fun triggerRoomDoor(targetId: String, flags: Set<StoryFlag>): Boolean {
         val doorEntry = when (targetId) {
-            "hall_door_rec" -> currentRoom.doors[0 to 4]
-            "hall_door_sari" -> currentRoom.doors[3 to 1]
-            "hall_door_sto" -> currentRoom.doors[11 to 4]
-            "hall_door_13" -> currentRoom.doors[6 to 0]
-            "sto_door_garden" -> currentRoom.doors[9 to 4]
+            "hall_door_rec" -> currentRoom.doors[0 to 5]
+            "hall_door_sari" -> currentRoom.doors[4 to 0]
+            "hall_door_cha" -> currentRoom.doors[12 to 0]
+            "hall_door_sto" -> currentRoom.doors[17 to 5]
+            "hall_door_lib" -> currentRoom.doors[12 to 10]
+            "hall_door_13" -> currentRoom.doors[8 to 0]
+            "sto_door_garden" -> currentRoom.doors[13 to 5]
             else -> null
         } ?: return false
 
@@ -406,12 +410,12 @@ class HorrorEngine(
             entity.y += dy * chaseSpeed * dt
             entity.visibleAlpha = (entity.visibleAlpha + dt * 3f).coerceAtMost(0.95f)
         } else {
-            // Eerie slow patrol along the batik corridor
-            entity.x += entity.dir * 1.35f * dt
-            entity.y += (4.3f - entity.y) * dt * 1.6f
-            if (entity.x > 10.2f) entity.dir = -1f
-            if (entity.x < 1.8f) entity.dir = 1f
-            val targetAlpha = if (dist < 6.5f) 0.78f else 0.4f
+            // Eerie slow patrol along the wide batik corridor
+            entity.x += entity.dir * 1.45f * dt
+            entity.y += (5.0f - entity.y) * dt * 1.6f
+            if (entity.x > 15.2f) entity.dir = -1f
+            if (entity.x < 2.2f) entity.dir = 1f
+            val targetAlpha = if (dist < 7.2f) 0.78f else 0.4f
             entity.visibleAlpha += (targetAlpha - entity.visibleAlpha) * dt * 2f
         }
 

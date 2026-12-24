@@ -9,10 +9,12 @@
     <string name="action_resume">Kembali</string>
     <string name="action_pause">Jeda</string>
     <string name="action_interact">Periksa</string>
+    <string name="action_talk">Bicara</string>
     <string name="action_open">Buka</string>
     <string name="action_hide">Sembunyi</string>
     <string name="action_leave_hide">Keluar</string>
     <string name="action_bag">Tas</string>
+    <string name="action_map">Peta</string>
     <string name="action_lantern">Lentera</string>
     <string name="action_close">Tutup</string>
     <string name="action_unlock">Buka Kunci</string>
@@ -25,10 +27,20 @@
     <string name="label_ending_a">Loop Abadi</string>
     <string name="label_ending_b">Melepaskan</string>
     <string name="label_ending_c">Kebenaran Sejati</string>
-    <string name="label_inventory">Barang &amp; Petunjuk</string>
+    <string name="label_inventory">Tas &amp; Jurnal</string>
+    <string name="label_items">Barang</string>
+    <string name="label_journal">Jurnal</string>
+    <string name="label_map">Peta Penginapan</string>
+    <string name="label_map_hint">Lokasi saat ini disorot kuning. Tujuan berikut ditandai lingkaran.</string>
     <string name="label_inventory_empty">Belum ada barang yang ditemukan.</string>
+    <string name="label_journal_empty">Belum ada catatan cerita yang terbuka.</string>
     <string name="label_sound">Suara</string>
     <string name="label_haptics">Getar</string>
+    <string name="label_settings">Pengaturan</string>
+    <string name="label_graphics">Kualitas Grafik</string>
+    <string name="label_graphics_hint">Pilih Rendah untuk performa lebih ringan di HP spek rendah.</string>
+    <string name="label_orientation">Orientasi Layar</string>
+    <string name="label_orientation_hint">Atur posisi layar Potrait, Landscape, atau Otomatis.</string>
     <string name="label_paused">Dijeda</string>
     <string name="label_caught_title">Ia Menemukanmu</string>
     <string name="label_caught_desc">Langkah kakimu berhenti tepat di depan bayangan dingin...</string>
@@ -42,6 +54,8 @@
     <string name="room_reception">Kamar 01 • Resepsionis</string>
     <string name="room_sari">Kamar 02 • Kamar Sari</string>
     <string name="room_storage">Kamar 03 • Dapur &amp; Arsip</string>
+    <string name="room_library">Kamar 04 • Ruang Baca</string>
+    <string name="room_chapel">Kamar 05 • Paviliun Doa</string>
     <string name="room_garden">Taman Melati</string>
     <string name="room_13">Kamar 13 • Pintu Terakhir</string>
 
@@ -52,11 +66,16 @@
     <string name="cd_toggle_sound">Alihkan suara</string>
     <string name="cd_toggle_haptics">Alihkan getar</string>
     <string name="cd_toggle_lantern">Atur terang lentera</string>
-    <string name="cd_open_bag">Buka tas</string>
+    <string name="cd_open_bag">Buka tas dan jurnal</string>
+    <string name="cd_open_map">Buka peta penginapan</string>
+    <string name="cd_open_settings">Buka pengaturan grafik dan layar</string>
     <string name="cd_pause">Jeda permainan</string>
     <string name="cd_title_bg">Koridor gelap Penginapan Melati</string>
     <string name="cd_twist_mirror">Cermin retak dengan pita merah dan melati layu</string>
     <string name="cd_portrait_raka">Potret Raka</string>
     <string name="cd_portrait_sari">Potret Sari</string>
     <string name="cd_portrait_shadow">Potret sosok misterius</string>
+    <string name="cd_portrait_darmo">Potret Pak Darmo</string>
+    <string name="cd_portrait_naya">Potret Naya</string>
+    <string name="cd_portrait_ratna">Potret Ibu Ratna</string>
 </resources>

@@ -52,9 +52,17 @@ class Kamar13CrashAuditTest {
             repeat(4) { composeTestRule.mainClock.advanceTimeBy(16L) }
         }
 
-        // Open bag, pause, resume
+        // Open bag/journal tabs, close, open map modal
         composeTestRule.onNodeWithTag("bag_button").performClick()
         composeTestRule.mainClock.advanceTimeBy(64L)
+        composeTestRule.onNodeWithTag("tab_journal").assertExists()
+        composeTestRule.onNodeWithTag("tab_items").performClick()
+        composeTestRule.mainClock.advanceTimeBy(32L)
+        composeTestRule.onNodeWithTag("inventory_close_button").performClick()
+        composeTestRule.mainClock.advanceTimeBy(32L)
+        composeTestRule.onNodeWithTag("map_button").performClick()
+        composeTestRule.mainClock.advanceTimeBy(64L)
+        composeTestRule.onNodeWithTag("map_modal").assertExists()
         composeTestRule.onNodeWithTag("pause_button").assertExists()
     }
 
@@ -121,13 +129,36 @@ class Kamar13CrashAuditTest {
         assertTrue("Jasmine charm should add extra monologue line", finaleWithCharm.size > finaleTrue.size)
 
         val engine = HorrorEngine()
+        assertEquals("Expected 8 rooms", 8, engine.rooms.size)
+        assertTrue(engine.rooms.containsKey(RoomId.LIBRARY))
+        assertTrue(engine.rooms.containsKey(RoomId.CHAPEL))
         assertTrue(engine.rooms.containsKey(RoomId.GARDEN))
         assertTrue(engine.rooms.getValue(RoomId.GARDEN).isOutdoorRain)
         assertTrue(engine.triggerRoomDoor("sto_door_garden", emptySet()) == false) // only works inside STORAGE
-        assertTrue(StoryScript.intro().any { it.chapterTitle != null })
-        assertTrue(StoryScript.inspect("sari_floorboard", emptySet(), emptySet()).any { it.chapterTitle != null })
-        assertTrue(StoryScript.inspect("sto_fusebox", emptySet(), setOf(ItemId.OLD_FUSE)).any { it.chapterTitle != null })
-        assertTrue(finaleTrue.any { it.chapterTitle != null })
+        // Spawn in HALL must be walkable
+        assertTrue(engine.rooms.getValue(RoomId.HALL).isWalkable(engine.playerX.toInt(), engine.playerY.toInt()))
+
+        // All 3 new NPCs have rich intro dialogue
+        assertTrue(StoryScript.inspect("npc_darmo", emptySet(), emptySet()).size >= 3)
+        assertTrue(StoryScript.inspect("npc_naya", emptySet(), emptySet()).size >= 3)
+        assertTrue(StoryScript.inspect("npc_ratna", emptySet(), emptySet()).size >= 3)
+
+        // All 5 chapter banners exist
+        assertTrue(StoryScript.intro().any { it.chapterTitle?.contains("BABAK I") == true })
+        assertTrue(StoryScript.inspect("sari_floorboard", emptySet(), emptySet()).any { it.chapterTitle?.contains("BABAK II") == true })
+        assertTrue(StoryScript.inspect("sto_fusebox", emptySet(), setOf(ItemId.OLD_FUSE)).any { it.chapterTitle?.contains("BABAK III") == true })
+        assertTrue(StoryScript.inspect("sto_archive", setOf(StoryFlag.FUSE_FIXED), emptySet()).any { it.chapterTitle?.contains("BABAK IV") == true })
+        assertTrue(finaleTrue.any { it.chapterTitle?.contains("BABAK V") == true })
+
+        // Journal entries grow as story progresses
+        val baseJournal = StoryScript.computeJournalEntries(emptySet(), emptySet())
+        val fullJournal = StoryScript.computeJournalEntries(StoryFlag.entries.toSet(), ItemId.entries.toSet())
+        assertTrue(baseJournal.isNotEmpty())
+        assertTrue(fullJournal.size > baseJournal.size + 5)
+
+        // Objective room always maps to a real room
+        assertTrue(engine.rooms.containsKey(StoryScript.computeObjectiveRoom(emptySet(), emptySet())))
+        assertTrue(engine.rooms.containsKey(StoryScript.computeObjectiveRoom(StoryFlag.entries.toSet(), ItemId.entries.toSet())))
 
         assertEquals("294", StoryScript.PADLOCK_CODE)
         assertEquals(GameScreen.TITLE, GameScreen.TITLE)

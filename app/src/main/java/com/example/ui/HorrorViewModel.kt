@@ -10,11 +10,13 @@ import com.example.game.DialogueChoice
 import com.example.game.DialogueLine
 import com.example.game.EndingType
 import com.example.game.GameScreen
+import com.example.game.GraphicsQuality
 import com.example.game.HorrorEngine
 import com.example.game.HorrorUiState
 import com.example.game.InteractTarget
 import com.example.game.ItemId
 import com.example.game.RoomId
+import com.example.game.ScreenOrientationMode
 import com.example.game.Speaker
 import com.example.game.StoryFlag
 import com.example.game.StoryScript
@@ -46,6 +48,7 @@ class HorrorViewModel(application: Application) : AndroidViewModel(application) 
         engine.onFootstep = { soundManager.playFootstep() }
         engine.onDoorEnter = { roomId ->
             soundManager.playDoorCreak()
+            soundManager.setOutdoorRain(roomId == RoomId.GARDEN)
             _uiState.update { it.copy(currentRoom = roomId) }
         }
         engine.onDoorLocked = {
@@ -68,6 +71,8 @@ class HorrorViewModel(application: Application) : AndroidViewModel(application) 
                         unlockedEndings = meta.unlockedEndings,
                         soundEnabled = meta.soundEnabled,
                         hapticsEnabled = meta.hapticsEnabled,
+                        graphicsQuality = meta.graphicsQuality,
+                        orientationMode = meta.orientationMode,
                     )
                 }
             }
@@ -76,22 +81,24 @@ class HorrorViewModel(application: Application) : AndroidViewModel(application) 
         proximityJob = viewModelScope.launch {
             while (true) {
                 val state = _uiState.value
-                if (state.screen == GameScreen.PLAYING && state.activeDialogue == null && !state.showPadlock && !state.showInventory) {
+                if (state.screen == GameScreen.PLAYING && state.activeDialogue == null && !state.showPadlock && !state.showInventory && !state.showMap) {
                     val target = engine.findNearbyInteractable()
                     _nearbyTarget.value = target
                     val label = when {
                         state.isHiding -> "Keluar"
                         target == null -> null
                         target.isHideSpot -> "Sembunyi"
-                        target.isDoor -> "Buka"
+                        target.isNpc -> "Bicara: ${target.label}"
+                        target.isDoor -> "Buka ${target.label}"
                         else -> target.label
                     }
-                    if (label != state.nearbyActionLabel) {
-                        _uiState.update { it.copy(nearbyActionLabel = label) }
+                    val isNpc = target?.isNpc == true
+                    if (label != state.nearbyActionLabel || isNpc != state.nearbyIsNpc) {
+                        _uiState.update { it.copy(nearbyActionLabel = label, nearbyIsNpc = isNpc) }
                     }
                 } else if (_nearbyTarget.value != null || state.nearbyActionLabel != null) {
                     _nearbyTarget.value = null
-                    _uiState.update { it.copy(nearbyActionLabel = null) }
+                    _uiState.update { it.copy(nearbyActionLabel = null, nearbyIsNpc = false) }
                 }
                 delay(80L)
             }
@@ -102,6 +109,7 @@ class HorrorViewModel(application: Application) : AndroidViewModel(application) 
         chapterJob?.cancel()
         soundManager.playSwitch()
         soundManager.startAmbience()
+        soundManager.setOutdoorRain(false)
         engine.resetNewGame()
         _uiState.update {
             HorrorUiState(
@@ -109,9 +117,12 @@ class HorrorViewModel(application: Application) : AndroidViewModel(application) 
                 prologueIndex = 0,
                 currentRoom = RoomId.HALL,
                 objectiveHint = StoryScript.computeObjective(emptySet(), emptySet()),
+                objectiveRoom = StoryScript.computeObjectiveRoom(emptySet(), emptySet()),
                 unlockedEndings = it.unlockedEndings,
                 soundEnabled = it.soundEnabled,
                 hapticsEnabled = it.hapticsEnabled,
+                graphicsQuality = it.graphicsQuality,
+                orientationMode = it.orientationMode,
                 clockDisplay = "02:14",
             )
         }
@@ -157,6 +168,7 @@ class HorrorViewModel(application: Application) : AndroidViewModel(application) 
     }
 
     fun onDangerTick(danger: Float) {
+        soundManager.updateTension(danger)
         if (kotlin.math.abs(_uiState.value.dangerLevel - danger) > 0.04f) {
             _uiState.update { it.copy(dangerLevel = danger) }
         }
@@ -170,9 +182,15 @@ class HorrorViewModel(application: Application) : AndroidViewModel(application) 
     }
 
     fun toggleInventory(show: Boolean) {
-        soundManager.playSwitch()
+        if (show) soundManager.playPageRustle() else soundManager.playSwitch()
         setMoveInput(0f, 0f)
-        _uiState.update { it.copy(showInventory = show) }
+        _uiState.update { it.copy(showInventory = show, showMap = false) }
+    }
+
+    fun toggleMap(show: Boolean) {
+        if (show) soundManager.playPageRustle() else soundManager.playSwitch()
+        setMoveInput(0f, 0f)
+        _uiState.update { it.copy(showMap = show, showInventory = false) }
     }
 
     fun pauseGame() {
@@ -202,6 +220,7 @@ class HorrorViewModel(application: Application) : AndroidViewModel(application) 
                 activeDialogue = null,
                 dialogueQueue = emptyList(),
                 showInventory = false,
+                showMap = false,
                 showPadlock = false,
                 ending = null,
             )
@@ -210,7 +229,7 @@ class HorrorViewModel(application: Application) : AndroidViewModel(application) 
 
     fun onInteractPressed() {
         val state = _uiState.value
-        if (state.screen != GameScreen.PLAYING || state.showInventory || state.showPadlock) return
+        if (state.screen != GameScreen.PLAYING || state.showInventory || state.showMap || state.showPadlock) return
 
         // If dialogue active, advance it
         if (state.activeDialogue != null) {
@@ -292,6 +311,7 @@ class HorrorViewModel(application: Application) : AndroidViewModel(application) 
                     activeDialogue = null,
                     dialogueQueue = emptyList(),
                     objectiveHint = StoryScript.computeObjective(it.flags, it.inventory.toSet()),
+                    objectiveRoom = StoryScript.computeObjectiveRoom(it.flags, it.inventory.toSet()),
                 )
             }
         } else {
@@ -334,6 +354,9 @@ class HorrorViewModel(application: Application) : AndroidViewModel(application) 
             "switch" -> soundManager.playSwitch()
             "heartbeat" -> soundManager.playHeartbeat(0.9f)
             "door" -> soundManager.playDoorCreak()
+            "chime" -> soundManager.playChime()
+            "splash" -> soundManager.playWaterSplash()
+            "rustle" -> soundManager.playPageRustle()
         }
     }
 
@@ -344,6 +367,7 @@ class HorrorViewModel(application: Application) : AndroidViewModel(application) 
 
         if (line.chapterTitle != null) {
             chapterJob?.cancel()
+            soundManager.playChime()
             val title = line.chapterTitle
             _uiState.update { it.copy(chapterBanner = title) }
             chapterJob = viewModelScope.launch {
@@ -368,6 +392,7 @@ class HorrorViewModel(application: Application) : AndroidViewModel(application) 
                 flags = newFlags,
                 inventory = newItems,
                 objectiveHint = StoryScript.computeObjective(newFlags, newItems.toSet()),
+                objectiveRoom = StoryScript.computeObjectiveRoom(newFlags, newItems.toSet()),
             )
         }
     }
@@ -383,6 +408,7 @@ class HorrorViewModel(application: Application) : AndroidViewModel(application) 
                     padlockError = false,
                     flags = newFlags,
                     objectiveHint = StoryScript.computeObjective(newFlags, state.inventory.toSet()),
+                    objectiveRoom = StoryScript.computeObjectiveRoom(newFlags, state.inventory.toSet()),
                 )
             }
             startDialogue(
@@ -422,6 +448,7 @@ class HorrorViewModel(application: Application) : AndroidViewModel(application) 
 
     fun respawnAfterCaught() {
         soundManager.playSwitch()
+        soundManager.setOutdoorRain(false)
         engine.respawnAtHallSafe()
         _uiState.update {
             it.copy(
@@ -469,6 +496,24 @@ class HorrorViewModel(application: Application) : AndroidViewModel(application) 
         soundManager.playSwitch()
         _uiState.update { it.copy(hapticsEnabled = next) }
         viewModelScope.launch { saveStore.setHapticsEnabled(next) }
+    }
+
+    fun toggleSettings(show: Boolean) {
+        soundManager.playSwitch()
+        setMoveInput(0f, 0f)
+        _uiState.update { it.copy(showSettings = show) }
+    }
+
+    fun setGraphicsQuality(quality: GraphicsQuality) {
+        soundManager.playSwitch()
+        _uiState.update { it.copy(graphicsQuality = quality) }
+        viewModelScope.launch { saveStore.setGraphicsQuality(quality) }
+    }
+
+    fun setOrientationMode(mode: ScreenOrientationMode) {
+        soundManager.playSwitch()
+        _uiState.update { it.copy(orientationMode = mode) }
+        viewModelScope.launch { saveStore.setOrientationMode(mode) }
     }
 
     fun onAppBackgrounded() {

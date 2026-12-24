@@ -30,7 +30,85 @@ internal data class WorldTextures(
     val carpet: ImageBitmap,
     val wall: ImageBitmap,
     val stone: ImageBitmap,
+    val spriteRaka: ImageBitmap,
+    val spriteSari: ImageBitmap,
+    val spriteShadow: ImageBitmap,
+    val spriteDarmo: ImageBitmap,
+    val spriteNaya: ImageBitmap,
+    val spriteRatna: ImageBitmap,
 )
+
+/**
+ * Draws a hand-painted transparent chibi anime sprite anchored at its feet with
+ * soft contact shadow, subtle idle breathing / walk tilt, and optional horizontal flip.
+ */
+internal fun DrawScope.drawCharacterBitmap(
+    bitmap: ImageBitmap,
+    cx: Float,
+    footY: Float,
+    targetH: Float,
+    alpha: Float = 1f,
+    flipX: Boolean = false,
+    tiltDeg: Float = 0f,
+    auraColor: Color? = null,
+    auraRadius: Float = targetH * 0.55f,
+) {
+    val aspect = bitmap.width.toFloat() / bitmap.height.toFloat().coerceAtLeast(1f)
+    val drawH = targetH.coerceAtLeast(16f)
+    val drawW = (drawH * aspect).coerceAtLeast(12f)
+    val dstX = (cx - drawW * 0.5f).toInt()
+    val dstY = (footY - drawH).toInt()
+
+    // Soft ambient aura halo
+    if (auraColor != null && alpha > 0.02f) {
+        val rad = auraRadius.coerceAtLeast(10f)
+        drawCircle(
+            brush = Brush.radialGradient(
+                colors = listOf(auraColor.copy(alpha = auraColor.alpha * alpha), Color.Transparent),
+                center = Offset(cx, footY - drawH * 0.42f),
+                radius = rad,
+            ),
+            radius = rad,
+            center = Offset(cx, footY - drawH * 0.42f),
+        )
+    }
+
+    // Elliptical contact shadow beneath feet
+    val shRad = (drawW * 0.46f).coerceAtLeast(8f)
+    drawOval(
+        brush = Brush.radialGradient(
+            colors = listOf(Color(0xB808040C).copy(alpha = 0.72f * alpha), Color.Transparent),
+            center = Offset(cx, footY - drawH * 0.03f),
+            radius = shRad,
+        ),
+        topLeft = Offset(cx - drawW * 0.36f, footY - drawH * 0.12f),
+        size = Size(drawW * 0.72f, drawH * 0.18f),
+    )
+
+    val canvas = drawContext.canvas
+    canvas.save()
+    canvas.translate(cx, footY)
+    if (tiltDeg != 0f) {
+        // Rotate gently around feet using Compose DrawScope transform matrix
+        val rad = Math.toRadians(tiltDeg.toDouble())
+        val m = androidx.compose.ui.graphics.Matrix()
+        m.rotateZ(tiltDeg)
+        if (flipX) m.scale(-1f, 1f, 1f)
+        canvas.concat(m)
+    } else if (flipX) {
+        canvas.scale(-1f, 1f)
+    }
+    drawImage(
+        image = bitmap,
+        srcOffset = IntOffset.Zero,
+        srcSize = IntSize(bitmap.width, bitmap.height),
+        dstOffset = IntOffset((-drawW * 0.5f).toInt(), (-drawH).toInt()),
+        dstSize = IntSize(drawW.toInt().coerceAtLeast(1), drawH.toInt().coerceAtLeast(1)),
+        alpha = alpha.coerceIn(0f, 1f),
+        filterQuality = FilterQuality.Medium,
+    )
+    canvas.restore()
+}
 
 /**
  * Draws a continuous sub-region of a seamless 384x384 texture using a 2x2 macro grid
@@ -323,7 +401,7 @@ internal fun DrawScope.drawPaintedTile(
                 ),
             )
             drawPath(arch, Color(0xFF7A443C), style = Stroke(width = ink * 1.6f, join = StrokeJoin.Round))
-            if (tx == 6 && ty == 0) {
+            if (tx == 8 && ty == 0) {
                 drawText(
                     room13Label,
                     topLeft = Offset(px + (s - room13Label.size.width) * 0.5f, py + s * 0.24f),
@@ -381,8 +459,8 @@ internal fun DrawScope.drawPaintedTile(
                 cornerRadius = CornerRadius(5f, 5f),
                 style = Stroke(width = ink * 0.9f),
             )
-            // Open leather-bound guestbook on center tile
-            if (tx == 4 && ty == 2) {
+            // Open leather-bound guestbook on Reception desk
+            if (room.id == RoomId.RECEPTION && tx == 6 && ty == 2) {
                 drawRoundRect(Color(0xFF2D1B17), Offset(px + s * 0.18f, py + s * 0.24f), Size(s * 0.64f, s * 0.30f), CornerRadius(3f, 3f))
                 drawRect(JasmineCream.copy(alpha = 0.88f), Offset(px + s * 0.23f, py + s * 0.27f), Size(s * 0.24f, s * 0.24f))
                 drawRect(JasmineCream.copy(alpha = 0.82f), Offset(px + s * 0.53f, py + s * 0.27f), Size(s * 0.24f, s * 0.24f))
@@ -733,7 +811,122 @@ internal fun DrawScope.drawPaintedTile(
 
         TileType.FURNITURE_SARI -> {
             drawPaintedTile(room, TileType.FLOOR_CARPET, tx, ty, px, py, s, time, engine, flags, textures, room13Label)
-            drawSariSprite(cx = px + s * 0.5f, cy = py + s * 0.5f, s = s, time = time)
+            val floatOff = sin(time * 2.1f) * s * 0.035f
+            drawCharacterBitmap(
+                bitmap = textures.spriteSari,
+                cx = px + s * 0.5f,
+                footY = py + s * 0.86f + floatOff,
+                targetH = s * 1.38f,
+                auraColor = Color(0x52F09CB8),
+                auraRadius = s * 0.88f,
+            )
+        }
+
+        TileType.FURNITURE_BOOKSHELF -> {
+            drawBaseFloor(room, tx, ty, px, py, s, time, textures)
+            drawSoftContactShadow(px, py, s, yFrac = 0.90f, wFrac = 0.98f)
+            drawRoundRect(Color(0xFF42281F), Offset(px + 2f, py + s * 0.06f), Size(s - 4f, s * 0.86f), CornerRadius(4f, 4f))
+            drawRoundRect(InkOutline, Offset(px + 2f, py + s * 0.06f), Size(s - 4f, s * 0.86f), CornerRadius(4f, 4f), style = Stroke(width = ink))
+            val bookColors = listOf(Color(0xFF7D343E), Color(0xFF2D5B57), Color(0xFF6B532C), Color(0xFF46426C))
+            for (row in 0..2) {
+                val sy = py + s * (0.16f + row * 0.24f)
+                drawLine(Color(0xFF241510), Offset(px + 5f, sy + s * 0.16f), Offset(px + s - 5f, sy + s * 0.16f), ink)
+                for (b in 0..3) {
+                    val col = bookColors[(tx + row + b) % bookColors.size]
+                    drawRect(col, Offset(px + s * (0.12f + b * 0.20f), sy), Size(s * 0.15f, s * 0.15f))
+                }
+            }
+        }
+
+        TileType.FURNITURE_ALTAR -> {
+            drawPaintedTile(room, TileType.FLOOR_CARPET, tx, ty, px, py, s, time, engine, flags, textures, room13Label)
+            drawSoftContactShadow(px, py, s, yFrac = 0.86f, wFrac = 0.98f)
+            drawRoundRect(Color(0xFF533325), Offset(px + 2f, py + s * 0.22f), Size(s - 4f, s * 0.62f), CornerRadius(5f, 5f))
+            drawRect(JasmineCream.copy(alpha = 0.88f), Offset(px + s * 0.06f, py + s * 0.22f), Size(s * 0.88f, s * 0.20f))
+            drawRoundRect(InkOutline, Offset(px + 2f, py + s * 0.22f), Size(s - 4f, s * 0.62f), CornerRadius(5f, 5f), style = Stroke(width = ink))
+            // Jasmine offering flowers & glowing prayer candle
+            drawCircle(JasmineCream, s * 0.08f, Offset(px + s * 0.30f, py + s * 0.32f))
+            drawCircle(LanternGlow.copy(alpha = 0.92f), s * 0.065f, Offset(px + s * 0.68f, py + s * 0.28f))
+        }
+
+        TileType.FURNITURE_SOFA -> {
+            drawBaseFloor(room, tx, ty, px, py, s, time, textures)
+            drawSoftContactShadow(px, py, s, yFrac = 0.86f, wFrac = 0.96f)
+            drawRoundRect(Color(0xFF5E2B38), Offset(px + s * 0.08f, py + s * 0.16f), Size(s * 0.84f, s * 0.64f), CornerRadius(s * 0.14f, s * 0.14f))
+            drawRoundRect(Color(0xFF7D3D4D), Offset(px + s * 0.16f, py + s * 0.34f), Size(s * 0.68f, s * 0.38f), CornerRadius(s * 0.10f, s * 0.10f))
+            drawRoundRect(InkOutline, Offset(px + s * 0.08f, py + s * 0.16f), Size(s * 0.84f, s * 0.64f), CornerRadius(s * 0.14f, s * 0.14f), style = Stroke(width = ink))
+        }
+
+        TileType.FURNITURE_PIANO -> {
+            drawPaintedTile(room, TileType.FLOOR_CARPET, tx, ty, px, py, s, time, engine, flags, textures, room13Label)
+            drawSoftContactShadow(px, py, s, yFrac = 0.88f, wFrac = 0.98f)
+            drawRoundRect(Color(0xFF1E1721), Offset(px + s * 0.06f, py + s * 0.12f), Size(s * 0.88f, s * 0.74f), CornerRadius(5f, 5f))
+            drawRect(JasmineCream.copy(alpha = 0.92f), Offset(px + s * 0.14f, py + s * 0.56f), Size(s * 0.72f, s * 0.18f))
+            for (k in 0..4) {
+                drawRect(InkOutline, Offset(px + s * (0.20f + k * 0.13f), py + s * 0.56f), Size(s * 0.06f, s * 0.11f))
+            }
+            drawRoundRect(InkOutline, Offset(px + s * 0.06f, py + s * 0.12f), Size(s * 0.88f, s * 0.74f), CornerRadius(5f, 5f), style = Stroke(width = ink))
+        }
+
+        TileType.FURNITURE_CANDLE -> {
+            drawBaseFloor(room, tx, ty, px, py, s, time, textures)
+            val cx = px + s * 0.5f
+            val cy = py + s * 0.48f
+            val pulse = 0.88f + 0.12f * sin(time * 8.2f + tx)
+            val rad = (s * 1.15f * pulse).coerceAtLeast(10f)
+            drawCircle(
+                brush = Brush.radialGradient(
+                    colors = listOf(LanternGlow.copy(alpha = 0.36f), LanternAmber.copy(alpha = 0.10f), Color.Transparent),
+                    center = Offset(cx, cy - s * 0.08f),
+                    radius = rad,
+                ),
+                radius = rad,
+                center = Offset(cx, cy - s * 0.08f),
+            )
+            // Brass stand + ivory candle + flame
+            drawCircle(Color(0xFF705330), s * 0.16f, Offset(cx, cy + s * 0.14f))
+            drawRoundRect(JasmineCream.copy(alpha = 0.92f), Offset(cx - s * 0.065f, cy - s * 0.12f), Size(s * 0.13f, s * 0.26f), CornerRadius(3f, 3f))
+            drawCircle(LanternGlow, s * 0.06f * pulse, Offset(cx, cy - s * 0.18f))
+            drawCircle(Color.White, s * 0.028f, Offset(cx, cy - s * 0.17f))
+        }
+
+        TileType.FURNITURE_NPC_DARMO -> {
+            drawBaseFloor(room, tx, ty, px, py, s, time, textures)
+            val breathe = sin(time * 1.9f) * s * 0.02f
+            drawCharacterBitmap(
+                bitmap = textures.spriteDarmo,
+                cx = px + s * 0.5f,
+                footY = py + s * 0.86f,
+                targetH = s * 1.34f + breathe,
+                auraColor = LanternAmber.copy(alpha = 0.28f),
+                auraRadius = s * 0.82f,
+            )
+        }
+
+        TileType.FURNITURE_NPC_NAYA -> {
+            drawPaintedTile(room, TileType.FLOOR_CARPET, tx, ty, px, py, s, time, engine, flags, textures, room13Label)
+            val breathe = sin(time * 2.4f + 1.1f) * s * 0.02f
+            drawCharacterBitmap(
+                bitmap = textures.spriteNaya,
+                cx = px + s * 0.5f,
+                footY = py + s * 0.86f,
+                targetH = s * 1.34f + breathe,
+                auraColor = Color(0x407FD9B8),
+                auraRadius = s * 0.82f,
+            )
+        }
+
+        TileType.FURNITURE_NPC_RATNA -> {
+            drawPaintedTile(room, TileType.FLOOR_CARPET, tx, ty, px, py, s, time, engine, flags, textures, room13Label)
+            val breathe = sin(time * 1.8f + 2.2f) * s * 0.02f
+            drawCharacterBitmap(
+                bitmap = textures.spriteRatna,
+                cx = px + s * 0.5f,
+                footY = py + s * 0.86f,
+                targetH = s * 1.34f + breathe,
+                auraColor = Color(0x4AD0A8E8),
+                auraRadius = s * 0.86f,
+            )
         }
     }
 }
