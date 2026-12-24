@@ -9,6 +9,10 @@ var player: CharacterBody2D
 var shadow_entity: Node2D
 var shadow_dir: float = 1.0
 var shadow_cooldown: float = 0.0
+var shadow_state: String = "PATROL"
+var shadow_home: Vector2 = Vector2.ZERO
+var shadow_last_known: Vector2 = Vector2.ZERO
+var shadow_search_timer: float = 0.0
 var interactables: Array = []
 
 # Textures
@@ -96,6 +100,8 @@ func _load_room(room_id: String, spawn: Vector2) -> void:
 	interactables.clear()
 	rain_nodes.clear()
 	shadow_entity = null
+	shadow_state = "PATROL"
+	shadow_search_timer = 0.0
 
 	for c in world_root.get_children():
 		c.queue_free()
@@ -300,6 +306,11 @@ func _spawn_npc(pos: Vector2, data: Dictionary) -> void:
 func _spawn_shadow_entity(pos: Vector2) -> void:
 	shadow_entity = Node2D.new()
 	shadow_entity.position = pos
+	shadow_home = pos
+	shadow_last_known = pos
+	shadow_dir = 1.0
+	shadow_state = "PATROL"
+	shadow_search_timer = 0.0
 
 	var aura := PointLight2D.new()
 	aura.texture = _make_radial_texture(140)
@@ -339,22 +350,86 @@ func _update_rain(delta: float) -> void:
 
 
 func _update_shadow_entity(delta: float) -> void:
-	if shadow_entity == null or dialogue_box.visible or padlock_panel.visible:
+	if shadow_entity == null or dialogue_box.visible or padlock_panel.visible or modal_panel.visible:
 		return
-	var speed := 95.0 if not GameState.lantern_on else 135.0
-	shadow_entity.position.x += shadow_dir * speed * delta
-	if shadow_entity.position.x > 15.5 * TS:
-		shadow_dir = -1.0
-	elif shadow_entity.position.x < 2.0 * TS:
-		shadow_dir = 1.0
 
-	if not GameState.is_hiding and shadow_cooldown <= 0.0:
-		if shadow_entity.global_position.distance_to(player.global_position) < 42.0:
-			shadow_cooldown = 2.5
-			_load_room("HALL", Vector2(2.0, 8.2))
-			_start_dialogue([
-				{"speaker": "Bisikan", "portrait": "SHADOW", "text": "\"Suaramu tidak akan terdengar di sini...\" — Raka berhasil lolos tepat waktu! Matikan Lentera atau sembunyi di lemari."},
-			])
+	var distance_to_player := shadow_entity.global_position.distance_to(player.global_position)
+	var can_see_player := _shadow_can_see_player()
+	var can_hear_player := not GameState.is_hiding and player.velocity.length() > 20.0 and distance_to_player < 145.0
+
+	# Entitas beralih dari patroli ke pengejaran saat melihat atau mendengar Raka.
+	if not GameState.is_hiding and (can_see_player or can_hear_player):
+		shadow_state = "CHASE"
+		shadow_last_known = player.global_position
+		shadow_search_timer = 4.0
+	elif shadow_state == "CHASE":
+		# Jika Raka menghilang, entitas memeriksa lokasi terakhir yang diketahui.
+		shadow_state = "INVESTIGATE"
+		shadow_search_timer = 5.0
+
+	match shadow_state:
+		"CHASE":
+			if not GameState.is_hiding:
+				shadow_last_known = player.global_position
+			_shadow_move_towards(player.global_position, 165.0, delta)
+			if distance_to_player < 42.0 and shadow_cooldown <= 0.0:
+				_shadow_catch_player()
+				return
+		"INVESTIGATE":
+			_shadow_move_towards(shadow_last_known, 112.0, delta)
+			if shadow_entity.global_position.distance_to(shadow_last_known) < 22.0:
+				shadow_state = "SEARCH"
+				shadow_search_timer = 3.0
+			elif shadow_search_timer <= 0.0:
+				shadow_state = "PATROL"
+			shadow_search_timer -= delta
+		"SEARCH":
+			shadow_search_timer -= delta
+			# Tempat persembunyian tetap berisiko jika Raka bersembunyi terlalu dekat.
+			if GameState.is_hiding and shadow_entity.global_position.distance_to(player.global_position) < 54.0 and shadow_cooldown <= 0.0:
+				_shadow_catch_player()
+				return
+			if shadow_search_timer <= 0.0:
+				shadow_state = "PATROL"
+		"PATROL":
+			var patrol_speed := 95.0
+			var target_x := 15.5 * TS if shadow_dir > 0.0 else 2.0 * TS
+			var target := Vector2(target_x, shadow_home.y)
+			_shadow_move_towards(target, patrol_speed, delta)
+			if absf(shadow_entity.global_position.x - target_x) < 8.0:
+				shadow_dir *= -1.0
+
+	# Kontak langsung tetap berbahaya, termasuk bila Raka bersembunyi di tempat yang terlalu dekat.
+	if GameState.is_hiding and shadow_entity.global_position.distance_to(player.global_position) < 48.0 and shadow_cooldown <= 0.0:
+		_shadow_catch_player()
+
+
+func _shadow_can_see_player() -> bool:
+	if GameState.is_hiding:
+		return false
+	var distance := shadow_entity.global_position.distance_to(player.global_position)
+	var sight_range := 310.0 if GameState.lantern_on else 190.0
+	if distance > sight_range:
+		return false
+
+	var space_state := get_world_2d().direct_space_state
+	var query := PhysicsRayQueryParameters2D.create(shadow_entity.global_position, player.global_position, 1)
+	var hit := space_state.intersect_ray(query)
+	return hit.is_empty()
+
+
+func _shadow_move_towards(target: Vector2, speed: float, delta: float) -> void:
+	var offset := target - shadow_entity.global_position
+	if offset.length() > 1.0:
+		shadow_entity.global_position += offset.normalized() * speed * delta
+
+
+func _shadow_catch_player() -> void:
+	shadow_cooldown = 2.5
+	_load_room("HALL", Vector2(2.0, 8.2))
+	_start_dialogue([
+		{"speaker": "Bisikan", "portrait": "SHADOW", "text": "\"Suaramu tidak akan terdengar di sini...\" Raka tersentak kembali ke koridor. Entitas itu masih berkeliaran. Matikan lentera, jaga jarak, atau cari tempat bersembunyi."},
+	])
 
 
 func _update_nearby_interactable() -> void:
