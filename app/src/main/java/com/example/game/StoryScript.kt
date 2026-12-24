@@ -4,34 +4,94 @@ object StoryScript {
 
     const val PADLOCK_CODE = "294"
 
+    fun prologue(): List<PrologueSlide> = listOf(
+        PrologueSlide(
+            timestamp = "14 OKTOBER 2023 • 02:10",
+            title = "Malam Terakhir",
+            speaker = Speaker.NARRATOR,
+            text = "Hujan deras memukul kaca jendela tua. Di lantai atas Penginapan Melati, bau asap dan kelopak melati terbakar mulai menyelinap lewat celah pintu kayu.",
+            portrait = PortraitId.NONE,
+            backdrop = PrologueBackdrop.RAIN_HALL,
+            sfx = "thunder",
+        ),
+        PrologueSlide(
+            timestamp = "14 OKTOBER 2023 • 02:13",
+            title = "Gema di Balik Api",
+            speaker = Speaker.SARI,
+            text = "\"Raka! Pegang tanganku—jendelanya sudah terbuka! Jangan menoleh ke pintu itu, cepat ikut melompat!\"",
+            portrait = PortraitId.SARI,
+            backdrop = PrologueBackdrop.FLASHBACK_MIRROR,
+            sfx = "heartbeat",
+        ),
+        PrologueSlide(
+            timestamp = "TIGA TAHUN KEMUDIAN • 02:14",
+            title = "Pesan Suara",
+            speaker = Speaker.RAKA,
+            text = "Aku tersentak bangun di bawah guyuran hujan tepat di depan penginapan kosong ini. Di saku jaketku, layar ponsel menyala menampilkan satu rekaman suara dari nomor lama Kak Sari...",
+            portrait = PortraitId.RAKA,
+            backdrop = PrologueBackdrop.RAIN_HALL,
+            sfx = "phone",
+        ),
+        PrologueSlide(
+            timestamp = "REKAMAN • 00:07",
+            title = "Peringatan",
+            speaker = Speaker.WHISPER,
+            text = "\"Jangan percaya pintu bernomor tiga belas, Raka. Dan apa pun yang terjadi... jangan pernah sebut namaku.\"",
+            portrait = PortraitId.SHADOW,
+            backdrop = PrologueBackdrop.FLASHBACK_MIRROR,
+            glitch = true,
+            sfx = "twist",
+        ),
+        PrologueSlide(
+            timestamp = "02:14 • PENGINAPAN MELATI",
+            title = "Pintu Terbuka",
+            speaker = Speaker.NARRATOR,
+            text = "Engsel kayu tua di hadapanmu berderit membuka sendiri, menyambut dengan udara hangat beraroma melati basah. Tidak ada suara kendaraan di luar. Tidak ada jalan pulang.",
+            portrait = PortraitId.NONE,
+            backdrop = PrologueBackdrop.RAIN_HALL,
+            sfx = "door",
+        ),
+    )
+
     fun intro(): List<DialogueLine> = listOf(
         DialogueLine(
             speaker = Speaker.NARRATOR,
-            text = "Hujan deras menghantam atap kayu Penginapan Melati. Jam di dinding berhenti tepat di angka 02:14.",
+            text = "Hujan malam mengguyur atap kayu Penginapan Melati. Aroma kayu lapuk dan melati basah memenuhi udara.",
+            chapterTitle = "BABAK I — Penginapan yang Berhenti",
             sfx = "thunder",
             triggerLightning = true,
         ),
         DialogueLine(
             speaker = Speaker.RAKA,
-            text = "Aku harus menemukan Kak Sari... Pesan terakhirnya cuma satu kalimat:",
+            text = "Jam di dinding berhenti tepat di angka 02:14... Kak Sari bilang tempat ini sudah tutup sejak lama.",
+        ),
+        DialogueLine(
+            speaker = Speaker.RAKA,
+            text = "Tiga tahun sejak ia menghilang tanpa jejak. Tapi tadi malam, pesan suara masuk dari nomor lamanya—isinya cuma satu kalimat:",
         ),
         DialogueLine(
             speaker = Speaker.WHISPER,
-            text = "\"Jangan percaya pintu bernomor tiga belas. Dan jangan sebut namaku.\"",
+            text = "\"Jangan percaya pintu bernomor tiga belas, Raka. Dan apa pun yang terjadi... jangan sebut namaku.\"",
             glitch = true,
             sfx = "twist",
+            triggerShake = true,
+        ),
+        DialogueLine(
+            speaker = Speaker.RAKA,
+            text = "Kalau ini cuma lelucon, rasanya tidak lucu sama sekali. Aku harus memeriksa kamar-kamar di sekitar koridor ini.",
             onShowFlag = StoryFlag.INTRO_DONE,
         ),
     )
 
     fun computeObjective(flags: Set<StoryFlag>, items: Set<ItemId>): String = when {
         StoryFlag.ROOM13_UNLOCKED in flags -> "Masuki Kamar 13 dan hadapi kebenarannya."
-        StoryFlag.MEDICAL_READ in flags -> "Gunakan kode tiga angka (2-9-4) pada gembok Kamar 13."
-        StoryFlag.FUSE_FIXED in flags -> "Listrik kembali hidup. Periksa Arsip Medis di Kamar 03 dan cermin Kamar 02."
+        StoryFlag.MEDICAL_READ in flags && ItemId.JASMINE_CHARM !in items -> "Periksa Taman Melati di balik Kamar 03 sebelum ke Kamar 13."
+        StoryFlag.MEDICAL_READ in flags -> "Masukkan kode tiga angka (2-9-4) pada gembok Kamar 13."
+        StoryFlag.FUSE_FIXED in flags -> "Listrik menyala! Cek Arsip Medis (Kamar 03) & Cermin (Kamar 02)."
         ItemId.OLD_FUSE in items -> "Pasang Sekring Tua di Kotak Sekring Kamar 03."
-        ItemId.BRASS_KEY in items -> "Gunakan Kunci Kuningan pada laci resepsionis di Kamar 01."
-        StoryFlag.GUESTBOOK_READ in flags -> "Cari kunci laci di Kamar 02 (Kamar Sari)."
-        else -> "Periksa Buku Tamu di Kamar 01 dan cari petunjuk tentang Kak Sari."
+        ItemId.BRASS_KEY in items -> "Gunakan Kunci Kuningan di laci resepsionis Kamar 01."
+        StoryFlag.GUESTBOOK_READ in flags -> "Cari kunci laci resepsionis di Kamar 02 (Kamar Sari)."
+        else -> "Periksa Buku Tamu di Kamar 01 (kiri) dan catatan di karpet."
     }
 
     fun inspect(
@@ -42,17 +102,29 @@ object StoryScript {
         // ---- HALL ----
         "hall_front_door" -> listOf(
             DialogueLine(
-                speaker = Speaker.RAKA,
-                text = "Pintu keluar dirantai rapat dari luar. Rantainya hangat... seperti baru saja digenggam.",
+                speaker = Speaker.NARRATOR,
+                text = "Rantai besi tebal melilit gagang pintu keluar. Dari luar tidak terdengar suara kendaraan—hanya rintik hujan yang terulang-ulang.",
                 sfx = "locked",
+            ),
+            DialogueLine(
+                speaker = Speaker.RAKA,
+                text = "Aneh... logam rantainya hangat. Seperti baru saja ada yang memegangnya dari sisi luar.",
             ),
         )
 
         "hall_note" -> listOf(
             DialogueLine(
                 speaker = Speaker.NOTE,
-                text = "Sobekan kertas basah tergeletak di atas karpet batik:\n\"Tiga angka untuk membuka penyesalan. Yang pertama ada di balik meja resepsionis: [ 2 ].\"",
+                text = "Sobekan kertas lembap tersangkut di benang karpet batik:\n\"Tiga angka mengunci penyesalan di ujung lorong.\"",
                 onShowFlag = StoryFlag.HALL_NOTE_READ,
+            ),
+            DialogueLine(
+                speaker = Speaker.NOTE,
+                text = "\"Angka pertama tergores merah di Buku Tamu resepsionis. Angka kedua bersembunyi di balik cermin yang berbohong. Angka ketiga terkubur di antara abu.\"",
+            ),
+            DialogueLine(
+                speaker = Speaker.RAKA,
+                text = "Tulisan ini... terasa begitu akrab di mataku. Siapa yang menjatuhkannya?",
             ),
         )
 
@@ -60,8 +132,12 @@ object StoryScript {
             listOf(
                 DialogueLine(
                     speaker = Speaker.NARRATOR,
-                    text = "Pintu besi berkarat dengan angka '13'. Gembok tua tiga digit tergantung berat di gagangnya.",
+                    text = "Pintu besi tua dengan plakat tembaga '13'. Cat merah di bingkainya sudah mengelupas oleh jelaga.",
                     sfx = "locked",
+                ),
+                DialogueLine(
+                    speaker = Speaker.RAKA,
+                    text = "Bau melati dari balik celah pintu ini menyengat sekali... Gemboknya butuh tiga digit angka.",
                     openPadlockAfter = true,
                 ),
             )
@@ -74,22 +150,26 @@ object StoryScript {
             listOf(
                 DialogueLine(
                     speaker = Speaker.NARRATOR,
-                    text = "Debu tebal menyelimuti Buku Tamu. Hanya satu baris terakhir yang tampak belum mengering...",
+                    text = "Debu kelabu menyelimuti meja resepsionis. Buku Tamu terbuka tepat di halaman paling belakang.",
                 ),
                 DialogueLine(
                     speaker = Speaker.NOTE,
-                    text = "14 Okt 2023 • 02:14 — \"Raka & Sari — Kamar 13\".",
+                    text = "14 Oktober 2023 • 02:14\nNama Tamu: Raka & Sari\nNomor Kamar: 13",
                     sfx = "twist",
                     triggerShake = true,
                 ),
                 DialogueLine(
                     speaker = Speaker.RAKA,
-                    text = "Tunggu... ini tulisan tanganku sendiri. Kenapa tanggalnya tiga tahun lalu?!",
+                    text = "Tunggu sebentar... ini tulisan tanganku sendiri! Lekukan huruf 'R'-nya persis sama!",
                     glitch = true,
                 ),
                 DialogueLine(
+                    speaker = Speaker.RAKA,
+                    text = "Kenapa tanggalnya tiga tahun lalu? Aku bahkan tidak ingat pernah datang ke penginapan ini sebelumnya...",
+                ),
+                DialogueLine(
                     speaker = Speaker.NOTE,
-                    text = "Di sudut halaman tercakar angka merah: [ 2 ].",
+                    text = "Di sudut kanan halaman tercakar tinta merah basah: [ 2 ].",
                     onShowFlag = StoryFlag.GUESTBOOK_READ,
                 ),
             )
@@ -97,45 +177,51 @@ object StoryScript {
             listOf(
                 DialogueLine(
                     speaker = Speaker.NOTE,
-                    text = "14 Okt 2023 • 02:14 — Raka & Sari — Kamar 13. Sudut halaman tertulis angka [ 2 ].",
+                    text = "14 Okt 2023 • 02:14 — Raka & Sari — Kamar 13. Sudut halaman tertulis angka merah: [ 2 ].",
                 ),
             )
         }
 
-        "rec_phone" -> if (StoryFlag.MEDICAL_READ in flags) {
-            listOf(
+        "rec_phone" -> when {
+            StoryFlag.MEDICAL_READ in flags -> listOf(
                 DialogueLine(
-                    speaker = Speaker.WHISPER,
-                    text = "Kring... suara napas berat terdengar dari gagang telepon yang sudah putus kabelnya.",
+                    speaker = Speaker.NARRATOR,
+                    text = "Gagang telepon bergetar pelan tanpa suara dering.",
                     sfx = "phone",
                 ),
                 DialogueLine(
                     speaker = Speaker.WHISPER,
-                    text = "\"Jangan percaya arsip itu, Raka. Aku menunggumu di dalam. Sebut namaku sekali lagi...\"",
+                    text = "\"Kau sudah baca kertas kebohongan itu, Raka? Jangan dengarkan apa pun. Aku ada di Kamar 13. Cepat datang... dan panggil namaku.\"",
                     glitch = true,
                     sfx = "twist",
                 ),
+                DialogueLine(
+                    speaker = Speaker.RAKA,
+                    text = "Suaranya memang mirip Kak Sari... tapi nadanya tidak bernapas sama sekali.",
+                ),
             )
-        } else if (StoryFlag.PHONE_ANSWERED !in flags) {
-            listOf(
+            StoryFlag.PHONE_ANSWERED !in flags -> listOf(
                 DialogueLine(
                     speaker = Speaker.NARRATOR,
-                    text = "Telepon tua berdering nyaring lalu mati sendiri. Kabelnya bahkan tidak terhubung ke dinding.",
+                    text = "Kring... kring! Telepon tua itu berdering nyaring padahal kabelnya sudah putus dan menggantung di lantai.",
                     sfx = "phone",
+                    triggerLightning = true,
                 ),
                 DialogueLine(
                     speaker = Speaker.SARI,
-                    text = "\"Raka... kamu yang mengunci pintunya waktu itu. Jangan masuk ke Kamar 13 tanpa mengingat.\"",
+                    text = "\"Raka... tolong dengarkan. Jangan percaya foto ulang tahun itu. Malam itu kamu yang mengunci pintunya dari dalam.\"",
                     glitch = true,
                     onShowFlag = StoryFlag.PHONE_ANSWERED,
-                    triggerLightning = true,
+                ),
+                DialogueLine(
+                    speaker = Speaker.RAKA,
+                    text = "Kak Sari?! Halo—Kak!! ...Tiba-tiba hanya terdengar suara kresek dan detak jam dinding.",
                 ),
             )
-        } else {
-            listOf(
+            else -> listOf(
                 DialogueLine(
                     speaker = Speaker.NARRATOR,
-                    text = "Hanya desis statis pelan yang terdengar dari gagang telepon.",
+                    text = "Hanya desis statis pelan yang menyelinap dari corong telepon.",
                 ),
             )
         }
@@ -143,7 +229,11 @@ object StoryScript {
         "rec_clock" -> listOf(
             DialogueLine(
                 speaker = Speaker.RAKA,
-                text = "Jarum jam dinding berhenti di 02:14. Kaca jamnya retak dari arah dalam.",
+                text = "Jarum panjang dan pendek membeku di pukul 02:14. Kaca jamnya retak seperti ditinju dari arah dalam.",
+            ),
+            DialogueLine(
+                speaker = Speaker.NOTE,
+                text = "Di bingkai kayu terukir samar: \"Bila jarum bergerak satu menit saja, malam ini berakhir.\"",
             ),
         )
 
@@ -151,28 +241,32 @@ object StoryScript {
             StoryFlag.OLD_FUSE_TAKEN in flags -> listOf(
                 DialogueLine(
                     speaker = Speaker.NARRATOR,
-                    text = "Laci kayu sudah kosong, menyisakan bau abu terbakar.",
+                    text = "Laci kayu sudah kosong, menyisakan serbuk abu hitam yang harum seperti kayu cendana.",
                 ),
             )
             ItemId.BRASS_KEY in items -> listOf(
                 DialogueLine(
                     speaker = Speaker.NARRATOR,
-                    text = "Kunci Kuningan berputar dengan bunyi berderak pelan. Di dalamnya terdapat Sekring Tua dan sobekan buku harian.",
+                    text = "Kunci Kuningan berputar mulus. Di dalam laci tergeletak sebuah Sekring Tua dan sobekan kertas diary bertepi gosong.",
                     sfx = "pickup",
                     grantItem = ItemId.OLD_FUSE,
                     onShowFlag = StoryFlag.OLD_FUSE_TAKEN,
                 ),
                 DialogueLine(
-                    speaker = Speaker.NOTE,
-                    text = "\"Aku mengunci pintu dari luar agar api tidak mengejarnya. Tapi saat aku menoleh... dia masih mengetuk dari dalam.\"",
+                    speaker = Speaker.SARI,
+                    text = "\"Aku memohon padanya untuk lari lewat jendela, tapi kakinya terjepit pintu besi... Api itu terlalu cepat, Raka.\"",
                     onShowFlag = StoryFlag.DIARY_READ,
                     grantItem = ItemId.TORN_DIARY,
+                ),
+                DialogueLine(
+                    speaker = Speaker.RAKA,
+                    text = "Tulisanku tidak ada di sini—semua halaman ini milik Kak Sari. Kenapa ia menulis tentang 'aku' seolah aku berada di sana?",
                 ),
             )
             else -> listOf(
                 DialogueLine(
                     speaker = Speaker.RAKA,
-                    text = "Lacinya terkunci. Ada ukiran kecil 'Kunci Kuningan'. Mungkin tertinggal di Kamar 02.",
+                    text = "Laci ini terkunci rapat. Ada pelat kuningan kecil bertuliskan '01'. Mungkin kuncinya tertinggal di Kamar 02.",
                     sfx = "locked",
                 ),
             )
@@ -181,15 +275,23 @@ object StoryScript {
         "rec_cabinet" -> listOf(
             DialogueLine(
                 speaker = Speaker.NARRATOR,
-                text = "Puluhan kunci kamar tergantung rapi. Hanya kait nomor 13 yang kosong dan berjelaga hitam.",
+                text = "Deretan gantungan kunci kamar berdebu tebal. Hampir semua kunci masih tergantung—hanya kait nomor 01, 02, dan 13 yang kosong.",
+            ),
+            DialogueLine(
+                speaker = Speaker.RAKA,
+                text = "Di bawah kait nomor 13 ada bekas jelaga berbentuk telapak tangan kecil.",
             ),
         )
 
         // ---- SARI'S ROOM (KAMAR 02) ----
         "sari_bed" -> listOf(
             DialogueLine(
+                speaker = Speaker.NARRATOR,
+                text = "Seprai putih telah menguning, namun kelopak melati segar entah bagaimana tersebar rapi di atas bantal.",
+            ),
+            DialogueLine(
                 speaker = Speaker.RAKA,
-                text = "Kelopak melati kering tersebar rapi di atas bantal. Aromanya masih terasa hangat... seperti baru ditinggalkan.",
+                text = "Kak Sari selalu menaruh melati di sebelah bantal supaya tidak mimpi buruk waktu kecil... Aromanya masih hangat.",
             ),
         )
 
@@ -197,23 +299,33 @@ object StoryScript {
             listOf(
                 DialogueLine(
                     speaker = Speaker.NARRATOR,
-                    text = "Papan lantai berderit saat diinjak. Di celah gelapnya, sesuatu memantulkan cahaya lenteramu.",
+                    text = "Papan lantai berderit saat diinjak. Di celah gelapnya, sesuatu yang keemasan memantulkan cahaya lenteramu.",
+                    chapterTitle = "BABAK II — Gema di Balik Cermin",
                     sfx = "pickup",
                 ),
                 DialogueLine(
                     speaker = Speaker.RAKA,
-                    text = "Ini Kunci Kuningan berukir angka '01'! Tunggu... ada suara langkah berat di koridor luar!",
+                    text = "Kunci Kuningan bertuliskan '01'! Akhirnya bisa kubuka laci resepsionis itu.",
                     grantItem = ItemId.BRASS_KEY,
                     onShowFlag = StoryFlag.BRASS_KEY_TAKEN,
-                    triggerShake = true,
+                ),
+                DialogueLine(
+                    speaker = Speaker.WHISPER,
+                    text = "Braak! Suara langkah kaki berat dan seretan kuku terdengar tiba-tiba dari Koridor Utama!",
+                    glitch = true,
                     sfx = "heartbeat",
+                    triggerShake = true,
+                ),
+                DialogueLine(
+                    speaker = Speaker.RAKA,
+                    text = "Ada sesuatu di luar sana! Kalau terlalu dekat, aku bisa meredupkan Lentera atau bersembunyi di dalam lemari kayu.",
                 ),
             )
         } else {
             listOf(
                 DialogueLine(
                     speaker = Speaker.NARRATOR,
-                    text = "Lubang lantai gelap itu sekarang kosong.",
+                    text = "Celah lantai kayu tempat Kunci Kuningan tadi tersembunyi kini kosong dan dingin.",
                 ),
             )
         }
@@ -222,23 +334,31 @@ object StoryScript {
             listOf(
                 DialogueLine(
                     speaker = Speaker.NARRATOR,
-                    text = "Foto ulang tahun lama tergantung miring. Kau dan Kak Sari tersenyum di depan kue bertulis '02:14'.",
+                    text = "Foto ulang tahun lama tergantung miring di dinding. Kau dan Kak Sari tersenyum di depan kue sederhana bertulis lilin '19'.",
+                ),
+                DialogueLine(
+                    speaker = Speaker.RAKA,
+                    text = "Ini foto ulang tahunku sebelum kami pergi liburan ke desa... tapi kenapa lilinnya seperti membentuk angka 02:14?",
                 ),
                 DialogueLine(
                     speaker = Speaker.WHISPER,
-                    text = "Ketika kau mendekatkan lentera... di belakang bahu Kak Sari berdiri bayangan tinggi tanpa wajah yang memegang pita merah.",
+                    text = "Saat cahaya lentera menyinari bagian belakang foto... berdiri sosok tinggi berjubah gelap dengan mata retak tepat di belakang bahu Kak Sari.",
                     glitch = true,
                     sfx = "twist",
                     grantItem = ItemId.FAMILY_PHOTO,
                     onShowFlag = StoryFlag.PHOTO_TAKEN,
                     triggerLightning = true,
                 ),
+                DialogueLine(
+                    speaker = Speaker.RAKA,
+                    text = "Wajahku di sudut foto itu hampir terhapus oleh noda abu... aku harus menyimpan foto ini sebagai bukti.",
+                ),
             )
         } else {
             listOf(
                 DialogueLine(
                     speaker = Speaker.RAKA,
-                    text = "Foto itu kini kusimpan. Wajahku sendiri tampak memudar di bagian pinggir...",
+                    text = "Foto ini kusimpan erat. Semakin lama kulihat, semakin jelas pita merah di tangan sosok di belakang itu...",
                 ),
             )
         }
@@ -247,66 +367,86 @@ object StoryScript {
             StoryFlag.FUSE_FIXED in flags && ItemId.RED_RIBBON !in items -> listOf(
                 DialogueLine(
                     speaker = Speaker.NARRATOR,
-                    text = "Di balik pantulan lampu yang menyala, terlihat sudut kain terselip di belakang bingkai cermin retak.",
+                    text = "Setelah listrik kembali berdengung, pantulan lampu mengungkap sudut kain merah terselip di belakang bingkai cermin retak.",
                     showMirrorArt = true,
                     sfx = "pickup",
                 ),
                 DialogueLine(
                     speaker = Speaker.RAKA,
-                    text = "Pita merah milik Kak Sari... Dan di debu kaca tertulis angka kedua: [ 9 ].",
+                    text = "Pita Merah milik Kak Sari! Dulu ia tidak pernah melepasnya ke mana pun... kecuali malam itu.",
                     showMirrorArt = true,
                     grantItem = ItemId.RED_RIBBON,
                     onShowFlag = StoryFlag.RED_RIBBON_TAKEN,
                 ),
                 DialogueLine(
+                    speaker = Speaker.NOTE,
+                    text = "Di debu kaca retak terukir rapi angka kedua: [ 9 ].",
+                    showMirrorArt = true,
+                ),
+                DialogueLine(
                     speaker = Speaker.WHISPER,
-                    text = "\"Jangan beri tahu siapa pun kau menemukan pita itu...\"",
+                    text = "\"Jangan bawa pita itu ke Kamar 13... kau akan merusak permainan kami.\"",
                     glitch = true,
+                    sfx = "twist",
+                    showMirrorArt = true,
                 ),
             )
             StoryFlag.MIRROR_CHECKED !in flags -> listOf(
                 DialogueLine(
                     speaker = Speaker.NARRATOR,
-                    text = "Kau menatap cermin rias yang retak. Di bawah debu samar tergores angka: [ 9 ].",
+                    text = "Kau mendekati cermin rias yang retak melintang. Di lapisan debu kaca tertulis angka: [ 9 ].",
                     showMirrorArt = true,
                 ),
                 DialogueLine(
                     speaker = Speaker.WHISPER,
-                    text = "Bayanganmu di cermin... berkedip setengah detik lebih lambat darimu.",
+                    text = "Ketika kau hendak berbalik... bayangan dirimu di dalam cermin masih tersenyum menatapmu setengah detik lebih lama.",
                     glitch = true,
                     sfx = "twist",
                     triggerShake = true,
                     onShowFlag = StoryFlag.MIRROR_CHECKED,
+                    showMirrorArt = true,
+                ),
+                DialogueLine(
+                    speaker = Speaker.RAKA,
+                    text = "Astaga... kalau listrik di sini menyala, mungkin aku bisa melihat apa yang terselip di balik bingkainya.",
                 ),
             )
             else -> listOf(
                 DialogueLine(
                     speaker = Speaker.NOTE,
-                    text = "Angka [ 9 ] tergores di kaca retak. Bayanganmu menatap diam tanpa bergerak.",
+                    text = "Angka [ 9 ] tergores di kaca retak. Bayanganmu menatap diam tanpa berkedip.",
                     showMirrorArt = true,
                 ),
             )
         }
 
-        // ---- STORAGE / KITCHEN (KAMAR 03) ----
+        // ---- STORAGE / ARCHIVE (KAMAR 03) ----
         "sto_doll" -> listOf(
             DialogueLine(
                 speaker = Speaker.NARRATOR,
-                text = "Boneka kayu tua menatap tepat ke matamu. Padahal seingatmu tadi kepalanya menghadap dinding.",
+                text = "Boneka kayu lusuh tergeletak di atas ubin dingin. Bola matanya yang hitam mengikuti setiap langkahmu.",
                 sfx = "twist",
                 onShowFlag = StoryFlag.DOLL_SEEN,
             ),
             DialogueLine(
                 speaker = Speaker.WHISPER,
-                text = "\"Anak baik tidak meninggalkan kakaknya sendirian...\"",
+                text = "\"Tuan rumah tidak suka tamu yang mencoba bangun dari mimpi buruk. Tetaplah jadi anak baik...\"",
                 glitch = true,
+            ),
+            DialogueLine(
+                speaker = Speaker.RAKA,
+                text = "Aku tidak mau berlama-lama menatap boneka ini.",
             ),
         )
 
         "sto_crates" -> listOf(
             DialogueLine(
                 speaker = Speaker.NARRATOR,
-                text = "Tumpukan peti berbau asap. Di salah satu sisinya ada coretan kapur: 'JANGAN SEBUT NAMANYA'.",
+                text = "Tumpukan peti tua berbau hangus. Salah satu sisinya penuh coretan kapur putih:",
+            ),
+            DialogueLine(
+                speaker = Speaker.NOTE,
+                text = "\"Taman Melati di pintu belakang menyimpan kebenaran tentang siapa pemilik penginapan ini sebenarnya.\"",
             ),
         )
 
@@ -314,13 +454,14 @@ object StoryScript {
             StoryFlag.FUSE_FIXED in flags -> listOf(
                 DialogueLine(
                     speaker = Speaker.NARRATOR,
-                    text = "Listrik berdesing pelan di dalam kotak sekring. Lampu koridor masih berkedip samar.",
+                    text = "Kotak sekring berdengung hangat. Indikator hijau menyala stabil di tengah gelap.",
                 ),
             )
             ItemId.OLD_FUSE in items -> listOf(
                 DialogueLine(
                     speaker = Speaker.NARRATOR,
-                    text = "Kau memasang Sekring Tua. Terdengar dengungan keras—lampu di seluruh penginapan menyala sebentar lalu meredup!",
+                    text = "Kau menekan Sekring Tua ke dalam soket kaca. Bunyi percikan listrik menggema—lampu seluruh lorong menyala berkedip!",
+                    chapterTitle = "BABAK III — Abu dan Hujan",
                     sfx = "switch",
                     triggerLightning = true,
                     triggerShake = true,
@@ -328,13 +469,13 @@ object StoryScript {
                 ),
                 DialogueLine(
                     speaker = Speaker.RAKA,
-                    text = "Lemari Arsip di sebelah kanan baru saja terbuka! Ada berkas medis tersembunyi di dalamnya.",
+                    text = "Kunci magnetik Lemari Arsip di kanan terbuka! Dan sekarang aku juga bisa memeriksa ulang cermin di Kamar 02...",
                 ),
             )
             else -> listOf(
                 DialogueLine(
                     speaker = Speaker.RAKA,
-                    text = "Satu sekring kaca hilang dari tempatnya. Cari Sekring Tua di laci resepsionis Kamar 01.",
+                    text = "Satu sekring kaca pecah dan menghitam. Aku butuh Sekring Tua untuk menghidupkan lemari arsip itu.",
                     sfx = "locked",
                 ),
             )
@@ -344,32 +485,42 @@ object StoryScript {
             StoryFlag.FUSE_FIXED !in flags -> listOf(
                 DialogueLine(
                     speaker = Speaker.RAKA,
-                    text = "Kunci magnetik lemari arsip masih mati. Aku harus menyalakan Kotak Sekring dulu.",
+                    text = "Kunci magnetik lemari arsip masih terkunci mati. Aku harus menyalakan Kotak Sekring dulu.",
                     sfx = "locked",
                 ),
             )
             ItemId.MEDICAL_FILE !in items -> listOf(
                 DialogueLine(
                     speaker = Speaker.NOTE,
-                    text = "BERKAS KEBAKARAN • 15 OKT 2023\nPenginapan Melati, Kamar 13.",
+                    text = "BERKAS INVESTIGASI & MEDIS • 15 OKT 2023\nLokasi: Penginapan Melati — Kamar 13.",
                     sfx = "twist",
                     triggerShake = true,
                 ),
                 DialogueLine(
                     speaker = Speaker.NOTE,
-                    text = "Korban selamat: SARI (trauma berat, sering kembali setiap 02:14).\nKorban meninggal: RAKA — ditemukan memeluk foto ulang tahun.",
+                    text = "Korban selamat: SARI (23) — trauma kehilangan berat; dilaporkan kembali ke bekas lokasi setiap tanggal 14 Oktober pukul 02:14.",
+                ),
+                DialogueLine(
+                    speaker = Speaker.NOTE,
+                    text = "Korban tidak selamat: RAKA (19) — ditemukan di dalam Kamar 13 memeluk foto ulang tahun yang terbakar sebagian.",
                     glitch = true,
                     sfx = "heartbeat",
                     triggerLightning = true,
                 ),
                 DialogueLine(
                     speaker = Speaker.RAKA,
-                    text = "Tidak... tidak mungkin. Kalau aku sudah meninggal malam itu... lalu SIAPA aku yang berdiri di sini sekarang?",
+                    text = "Apa... apa maksudnya ini?! Aku masih bisa merasakan dingin hujan... aku masih bisa mendengar jantungku berdetak!",
                     glitch = true,
                 ),
                 DialogueLine(
+                    speaker = Speaker.WHISPER,
+                    text = "\"Jantung yang mana, Raka? Yang berhenti tiga tahun lalu... atau yang kuciptakan agar kau menemaniku?\"",
+                    glitch = true,
+                    sfx = "twist",
+                ),
+                DialogueLine(
                     speaker = Speaker.NOTE,
-                    text = "Di bagian bawah kertas terstempel angka merah: [ 4 ].\nKode gembok Kamar 13 lengkap: 2 - 9 - 4.",
+                    text = "Di bagian bawah kertas terstempel angka merah: [ 4 ].\nKode gembok Kamar 13 lengkap: [ 2 - 9 - 4 ].",
                     grantItem = ItemId.MEDICAL_FILE,
                     onShowFlag = StoryFlag.MEDICAL_READ,
                 ),
@@ -377,7 +528,74 @@ object StoryScript {
             else -> listOf(
                 DialogueLine(
                     speaker = Speaker.NOTE,
-                    text = "Kode gembok Kamar 13: [ 2 - 9 - 4 ]. Nama 'Raka' tercoret tinta hitam.",
+                    text = "Kode gembok Kamar 13: [ 2 - 9 - 4 ]. Nama 'Raka' tercoret tebal dengan tinta hitam.",
+                ),
+            )
+        }
+
+        // ---- GARDEN (TAMAN MELATI) ----
+        "gar_well" -> listOf(
+            DialogueLine(
+                speaker = Speaker.NARRATOR,
+                text = "Air hujan memenuhi sumur batu tua itu. Permukaannya tenang seperti cermin hitam di tengah badai.",
+                sfx = "thunder",
+                triggerLightning = true,
+                onShowFlag = StoryFlag.WELL_CHECKED,
+            ),
+            DialogueLine(
+                speaker = Speaker.WHISPER,
+                text = "Dalam pantulan air, kau tidak melihat wajahmu sendiri—melainkan sosok berjubah kelam yang dulu meninggal sendirian di Kamar 13 jauh sebelum kalian datang.",
+                glitch = true,
+                sfx = "twist",
+            ),
+            DialogueLine(
+                speaker = Speaker.RAKA,
+                text = "Jadi... kebakaran itu bukan kecelakaan biasa. Penginapan ini memang lapar akan orang yang tidak rela melepaskan.",
+            ),
+        )
+
+        "gar_memorial" -> listOf(
+            DialogueLine(
+                speaker = Speaker.NARRATOR,
+                text = "Di balik semak melati basah berdiri batu peringatan kecil bertanggal 14 Oktober 2023.",
+                onShowFlag = StoryFlag.MEMORIAL_READ,
+            ),
+            DialogueLine(
+                speaker = Speaker.SARI,
+                text = "\"Untuk adikku tersayang. Maaf aku selalu datang terlambat. Bila suatu malam kau membaca ini... tolong jangan dengarkan suara palsu itu.\"",
+            ),
+            DialogueLine(
+                speaker = Speaker.RAKA,
+                text = "Kak Sari... setiap tahun ia benar-benar datang kemari di bawah hujan hanya untuk berdoa supaya aku bisa pulang.",
+            ),
+        )
+
+        "gar_bush" -> listOf(
+            DialogueLine(
+                speaker = Speaker.NARRATOR,
+                text = "Bunga melati putih tetap mekar segar walau diterpa badai tengah malam. Kelopaknya tampak berpendar lembut.",
+            ),
+        )
+
+        "gar_note" -> if (ItemId.JASMINE_CHARM !in items) {
+            listOf(
+                DialogueLine(
+                    speaker = Speaker.NARRATOR,
+                    text = "Di atas batu basah tergeletak untaian melati diikat kain putih—wangi dan tidak sedikit pun layu.",
+                    sfx = "pickup",
+                    grantItem = ItemId.JASMINE_CHARM,
+                    onShowFlag = StoryFlag.JASMINE_CHARM_TAKEN,
+                ),
+                DialogueLine(
+                    speaker = Speaker.NOTE,
+                    text = "\"Ini Jimat Melati milik Kak Sari. Bawalah bersama Pita Merah, Foto Keluarga, dan Arsip Medis untuk mematahkan suara palsu di Kamar 13!\"",
+                ),
+            )
+        } else {
+            listOf(
+                DialogueLine(
+                    speaker = Speaker.NARRATOR,
+                    text = "Batu taman itu kini kosong, hanya menyisakan kelopak putih yang menari tertiup angin.",
                 ),
             )
         }
@@ -386,7 +604,7 @@ object StoryScript {
         "r13_mirror" -> listOf(
             DialogueLine(
                 speaker = Speaker.NARRATOR,
-                text = "Cermin oval retak dikelilingi melati layu. Di permukaannya tidak ada pantulan siapa pun—hanya cahaya hangat yang pudar.",
+                text = "Cermin oval retak dikelilingi melati layu. Di dalam kacanya tampak kamar hangat sebelum kebakaran—seolah waktu tidak pernah pergi.",
                 showMirrorArt = true,
             ),
         )
@@ -394,13 +612,17 @@ object StoryScript {
         "r13_tape" -> listOf(
             DialogueLine(
                 speaker = Speaker.NARRATOR,
-                text = "Pita kaset berputar perlahan mengeluarkan suara tangis yang tertahan...",
+                text = "Pita kaset berputar perlahan dengan bunyi kresek yang menyayat hati...",
                 sfx = "phone",
                 onShowFlag = StoryFlag.TAPE_PLAYED,
             ),
             DialogueLine(
                 speaker = Speaker.SARI,
-                text = "\"Ini tahun ketiga aku datang ke sini jam 02:14, Raka... Aku hanya ingin kamu berhenti mengulang malam itu.\"",
+                text = "\"Halo, Raka... ini rekaman ketiga kalinya aku datang ke sini tepat pukul 02:14.\"",
+            ),
+            DialogueLine(
+                speaker = Speaker.SARI,
+                text = "\"Aku tidak marah kamu mendorongku keluar malam itu. Aku cuma sedih... karena jiwamu masih mengira akulah yang hilang.\"",
             ),
         )
 
@@ -414,23 +636,37 @@ object StoryScript {
             ItemId.MEDICAL_FILE in items &&
             ItemId.FAMILY_PHOTO in items
 
+        val hasCharm = ItemId.JASMINE_CHARM in items
+
         val base = mutableListOf(
             DialogueLine(
                 speaker = Speaker.NARRATOR,
-                text = "Sosok di kursi kayu menoleh perlahan. Tidak ada monster—hanya Kak Sari yang menangis sambil memeluk foto ulang tahun kalian.",
+                text = "Sosok di kursi kayu menoleh perlahan. Tidak ada darah atau monster—hanya Kak Sari yang menangis sambil memeluk erat foto ulang tahun kalian.",
+                chapterTitle = "BABAK IV — Kamar 13",
                 showMirrorArt = true,
                 sfx = "thunder",
+                onShowFlag = StoryFlag.CHAPTER_4_SHOWN,
             ),
             DialogueLine(
                 speaker = Speaker.SARI,
-                text = "\"Raka... kamu akhirnya masuk ke sini. Malam kebakaran itu, kamu mendorongku keluar lalu terkunci di Kamar 13.\"",
+                text = "\"Raka... akhirnya kamu masuk. Tiga tahun aku menunggu supaya kamu ingat apa yang sebenarnya terjadi malam itu.\"",
                 showMirrorArt = true,
             ),
             DialogueLine(
                 speaker = Speaker.SARI,
-                text = "\"Kamu bukan datang untuk menyelamatkanku. Kau adalah kenangan yang tertinggal... dan aku datang setiap tahun supaya kamu bisa pulang dengan tenang.\"",
+                text = "\"Malam kebakaran itu, kamu mendorongku keluar jendela lalu pintu besinya roboh menguncimu di dalam. Aku selamat... tapi kamu tidak pernah ikut keluar.\"",
                 showMirrorArt = true,
                 sfx = "twist",
+            ),
+            DialogueLine(
+                speaker = Speaker.RAKA,
+                text = "Jadi... selama ini aku bukan sedang mencarimu. Akulah yang tertinggal di malam 02:14 ini...",
+                showMirrorArt = true,
+            ),
+            DialogueLine(
+                speaker = Speaker.SARI,
+                text = "\"Iya. Dan setiap tahun, ketika aku pulang dari rumah sakit, aku selalu membawa bunga melati supaya kamu tahu... aku baik-baik saja.\"",
+                showMirrorArt = true,
             ),
         )
 
@@ -438,7 +674,7 @@ object StoryScript {
             base.add(
                 DialogueLine(
                     speaker = Speaker.WHISPER,
-                    text = "Tiba-tiba suara kaset melambat. Bau melati berubah menjadi abu dingin. Pita merah di sakumu terasa panas!",
+                    text = "Tiba-tiba suara kaset berhenti mendadak! Udara hangat berubah membeku. Pita Merah di sakumu berpendar panas!",
                     glitch = true,
                     sfx = "heartbeat",
                     triggerShake = true,
@@ -448,13 +684,22 @@ object StoryScript {
             base.add(
                 DialogueLine(
                     speaker = Speaker.WHISPER,
-                    text = "Di balik cermin, bayangan tanpa wajah tersenyum meniru suara Kak Sari: \"Ayo tetap di sini, Raka. Sebut namaku...\"",
+                    text = "Sosok retak di balik cermin tersenyum meniru persis suara Kak Sari: \"Jangan dengarkan wanita itu, Raka. Tetaplah di sini bersamaku... cukup sebut namaku.\"",
                     glitch = true,
                     sfx = "twist",
                     triggerLightning = true,
                     showMirrorArt = true,
                 )
             )
+            if (hasCharm) {
+                base.add(
+                    DialogueLine(
+                        speaker = Speaker.RAKA,
+                        text = "Jimat Melati ini hangat sekali di genggamanku... Sekarang aku tahu pasti siapa yang harus kulepaskan dan siapa yang harus kulawan!",
+                        showMirrorArt = true,
+                    )
+                )
+            }
         }
 
         val finalChoices = listOf(
@@ -477,7 +722,7 @@ object StoryScript {
         base.add(
             DialogueLine(
                 speaker = Speaker.RAKA,
-                text = "Jarum jam hampir bergeser. Pilihan apa yang akan kuambil sekarang?",
+                text = "Jarum jam hampir bergeser dari 02:14. Pilihan mana yang akan kuambil sekarang?",
                 showMirrorArt = true,
                 choices = finalChoices,
             )

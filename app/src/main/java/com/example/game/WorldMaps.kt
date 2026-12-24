@@ -19,6 +19,7 @@ object WorldMaps {
                     '.' -> TileType.FLOOR_WOOD
                     'c' -> TileType.FLOOR_CARPET
                     't' -> TileType.FLOOR_TILE
+                    's' -> TileType.FLOOR_STONE
                     'D' -> TileType.DOOR_OPEN
                     'L' -> TileType.DOOR_LOCKED
                     '_' -> TileType.VOID
@@ -33,6 +34,7 @@ object WorldMaps {
         RoomId.RECEPTION to buildReception(),
         RoomId.SARI_ROOM to buildSariRoom(),
         RoomId.STORAGE to buildStorage(),
+        RoomId.GARDEN to buildGarden(),
         RoomId.ROOM_13 to buildRoom13(),
     )
 
@@ -49,14 +51,14 @@ object WorldMaps {
             "#####W#W#####",
         )
         val overrides = mapOf(
-            (3 to 1) to TileType.DOOR_OPEN,       // Door to Kamar 02 (Sari)
-            (6 to 0) to TileType.DOOR_LOCKED,     // Door to Kamar 13
-            (9 to 1) to TileType.FURNITURE_WARDROBE, // Hiding Wardrobe
-            (0 to 4) to TileType.DOOR_OPEN,       // Door to Kamar 01 (Reception)
-            (11 to 4) to TileType.DOOR_OPEN,      // Door to Kamar 03 (Storage)
+            (3 to 1) to TileType.DOOR_OPEN,
+            (6 to 0) to TileType.DOOR_LOCKED,
+            (9 to 1) to TileType.FURNITURE_WARDROBE,
+            (0 to 4) to TileType.DOOR_OPEN,
+            (11 to 4) to TileType.DOOR_OPEN,
             (12 to 4) to TileType.WALL,
-            (6 to 6) to TileType.NOTE_GLOW,       // Dropped torn note
-            (6 to 8) to TileType.DOOR_LOCKED,     // Front exit jammed
+            (6 to 6) to TileType.NOTE_GLOW,
+            (6 to 8) to TileType.DOOR_LOCKED,
         )
         val doors = mapOf(
             (0 to 4) to DoorLink(RoomId.RECEPTION, 8.2f, 4.0f, Direction.LEFT),
@@ -114,7 +116,7 @@ object WorldMaps {
             InteractTarget("rec_phone", 2, 2, "Telepon"),
             InteractTarget("rec_clock", 4, 1, "Jam Dinding"),
             InteractTarget("rec_drawer", 5, 2, "Laci"),
-            InteractTarget("rec_cabinet", 2, 5, "Lemari Arsip"),
+            InteractTarget("rec_cabinet", 2, 5, "Lemari Kunci"),
         )
         return RoomDefinition(
             id = RoomId.RECEPTION,
@@ -177,7 +179,7 @@ object WorldMaps {
             "#tttttttt#",
             "#tttttttt#",
             "#tttttttt#",
-            "Dtttttttt#",
+            "DttttttttD",
             "#tttttttt#",
             "#tttttttt#",
             "##########",
@@ -189,15 +191,18 @@ object WorldMaps {
             (5 to 5) to TileType.FURNITURE_CRATE,
             (6 to 5) to TileType.FURNITURE_CRATE,
             (0 to 4) to TileType.DOOR_OPEN,
+            (9 to 4) to TileType.DOOR_OPEN,
         )
         val doors = mapOf(
             (0 to 4) to DoorLink(RoomId.HALL, 10.2f, 4.0f, Direction.LEFT),
+            (9 to 4) to DoorLink(RoomId.GARDEN, 1.6f, 4.0f, Direction.RIGHT),
         )
         val interactables = listOf(
             InteractTarget("sto_fusebox", 3, 1, "Kotak Sekring"),
             InteractTarget("sto_archive", 7, 1, "Arsip Medis"),
             InteractTarget("sto_doll", 7, 2, "Boneka Kayu"),
             InteractTarget("sto_crates", 5, 5, "Peti Tua"),
+            InteractTarget("sto_door_garden", 9, 4, "Taman", isDoor = true),
         )
         return RoomDefinition(
             id = RoomId.STORAGE,
@@ -208,6 +213,49 @@ object WorldMaps {
             doors = doors,
             interactables = interactables,
             ambientTint = Color(0xFF11151B),
+        )
+    }
+
+    private fun buildGarden(): RoomDefinition {
+        val rows = listOf(
+            "##########",
+            "#ssssssss#",
+            "#ssssssss#",
+            "#ssssssss#",
+            "Dssssssss#",
+            "#ssssssss#",
+            "#ssssssss#",
+            "##########",
+        )
+        val overrides = mapOf(
+            (0 to 4) to TileType.DOOR_OPEN,
+            (4 to 2) to TileType.FURNITURE_WELL,
+            (7 to 2) to TileType.FURNITURE_MEMORIAL,
+            (2 to 1) to TileType.FURNITURE_BUSH,
+            (3 to 1) to TileType.FURNITURE_BUSH,
+            (6 to 6) to TileType.FURNITURE_BUSH,
+            (7 to 6) to TileType.FURNITURE_BUSH,
+            (5 to 5) to TileType.NOTE_GLOW,
+        )
+        val doors = mapOf(
+            (0 to 4) to DoorLink(RoomId.STORAGE, 8.2f, 4.0f, Direction.LEFT),
+        )
+        val interactables = listOf(
+            InteractTarget("gar_well", 4, 2, "Sumur Tua"),
+            InteractTarget("gar_memorial", 7, 2, "Batu Peringatan"),
+            InteractTarget("gar_bush", 2, 1, "Semak Melati"),
+            InteractTarget("gar_note", 5, 5, "Jimat Melati"),
+        )
+        return RoomDefinition(
+            id = RoomId.GARDEN,
+            displayNameRes = R.string.room_garden,
+            width = rows.first().length,
+            height = rows.size,
+            tiles = parseMap(rows, overrides),
+            doors = doors,
+            interactables = interactables,
+            ambientTint = Color(0xFF0E1624),
+            isOutdoorRain = true,
         )
     }
 

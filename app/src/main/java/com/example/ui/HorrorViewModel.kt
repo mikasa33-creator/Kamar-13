@@ -39,6 +39,8 @@ class HorrorViewModel(application: Application) : AndroidViewModel(application) 
     val nearbyTarget: StateFlow<InteractTarget?> = _nearbyTarget.asStateFlow()
 
     private var proximityJob: Job? = null
+    private var chapterJob: Job? = null
+    private val prologueSlides = StoryScript.prologue()
 
     init {
         engine.onFootstep = { soundManager.playFootstep() }
@@ -97,17 +99,52 @@ class HorrorViewModel(application: Application) : AndroidViewModel(application) 
     }
 
     fun startNewGame() {
+        chapterJob?.cancel()
         soundManager.playSwitch()
         soundManager.startAmbience()
         engine.resetNewGame()
         _uiState.update {
             HorrorUiState(
-                screen = GameScreen.PLAYING,
+                screen = GameScreen.PROLOGUE,
+                prologueIndex = 0,
                 currentRoom = RoomId.HALL,
                 objectiveHint = StoryScript.computeObjective(emptySet(), emptySet()),
                 unlockedEndings = it.unlockedEndings,
                 soundEnabled = it.soundEnabled,
                 hapticsEnabled = it.hapticsEnabled,
+                clockDisplay = "02:14",
+            )
+        }
+        playSfx(prologueSlides.firstOrNull()?.sfx)
+    }
+
+    fun advancePrologue() {
+        val state = _uiState.value
+        if (state.screen != GameScreen.PROLOGUE) return
+        val nextIndex = state.prologueIndex + 1
+        if (nextIndex >= prologueSlides.size) {
+            beginGameplay()
+        } else {
+            _uiState.update { it.copy(prologueIndex = nextIndex) }
+            playSfx(prologueSlides[nextIndex].sfx)
+        }
+    }
+
+    fun skipPrologue() {
+        if (_uiState.value.screen != GameScreen.PROLOGUE) return
+        soundManager.playSwitch()
+        beginGameplay()
+    }
+
+    private fun beginGameplay() {
+        chapterJob?.cancel()
+        engine.resetNewGame()
+        _uiState.update {
+            it.copy(
+                screen = GameScreen.PLAYING,
+                prologueIndex = 0,
+                currentRoom = RoomId.HALL,
+                objectiveHint = StoryScript.computeObjective(emptySet(), emptySet()),
                 clockDisplay = "02:14",
             )
         }
@@ -154,12 +191,14 @@ class HorrorViewModel(application: Application) : AndroidViewModel(application) 
     }
 
     fun returnToTitle() {
+        chapterJob?.cancel()
         soundManager.playSwitch()
         soundManager.stopAmbience()
         setMoveInput(0f, 0f)
         _uiState.update {
             it.copy(
                 screen = GameScreen.TITLE,
+                chapterBanner = null,
                 activeDialogue = null,
                 dialogueQueue = emptyList(),
                 showInventory = false,
@@ -285,8 +324,8 @@ class HorrorViewModel(application: Application) : AndroidViewModel(application) 
         }
     }
 
-    private fun applyLineEffects(line: DialogueLine) {
-        when (line.sfx) {
+    private fun playSfx(sfx: String?) {
+        when (sfx) {
             "thunder" -> soundManager.playThunder()
             "twist" -> soundManager.playTwistSting()
             "locked" -> soundManager.playLocked()
@@ -294,9 +333,26 @@ class HorrorViewModel(application: Application) : AndroidViewModel(application) 
             "phone" -> soundManager.playPhoneRing()
             "switch" -> soundManager.playSwitch()
             "heartbeat" -> soundManager.playHeartbeat(0.9f)
+            "door" -> soundManager.playDoorCreak()
         }
+    }
+
+    private fun applyLineEffects(line: DialogueLine) {
+        playSfx(line.sfx)
         if (line.triggerLightning) engine.triggerLightning()
         if (line.triggerShake) engine.triggerShake(0.75f)
+
+        if (line.chapterTitle != null) {
+            chapterJob?.cancel()
+            val title = line.chapterTitle
+            _uiState.update { it.copy(chapterBanner = title) }
+            chapterJob = viewModelScope.launch {
+                delay(3200L)
+                _uiState.update { cur ->
+                    if (cur.chapterBanner == title) cur.copy(chapterBanner = null) else cur
+                }
+            }
+        }
 
         _uiState.update { state ->
             val newFlags = if (line.onShowFlag != null) state.flags + line.onShowFlag else state.flags
@@ -431,6 +487,7 @@ class HorrorViewModel(application: Application) : AndroidViewModel(application) 
 
     override fun onCleared() {
         proximityJob?.cancel()
+        chapterJob?.cancel()
         soundManager.release()
         super.onCleared()
     }

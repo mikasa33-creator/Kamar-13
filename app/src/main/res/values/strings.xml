@@ -17,7 +17,10 @@
     <string name="action_close">Tutup</string>
     <string name="action_unlock">Buka Kunci</string>
     <string name="action_respawn">Coba Lagi</string>
+    <string name="action_skip">Lewati</string>
+    <string name="action_enter_inn">Masuki Penginapan</string>
 
+    <string name="label_prologue">PROLOG</string>
     <string name="label_endings">Ending</string>
     <string name="label_ending_a">Loop Abadi</string>
     <string name="label_ending_b">Melepaskan</string>
@@ -39,6 +42,7 @@
     <string name="room_reception">Kamar 01 • Resepsionis</string>
     <string name="room_sari">Kamar 02 • Kamar Sari</string>
     <string name="room_storage">Kamar 03 • Dapur &amp; Arsip</string>
+    <string name="room_garden">Taman Melati</string>
     <string name="room_13">Kamar 13 • Pintu Terakhir</string>
 
     <string name="cd_dpad_up">Jalan ke atas</string>
@@ -52,4 +56,7 @@
     <string name="cd_pause">Jeda permainan</string>
     <string name="cd_title_bg">Koridor gelap Penginapan Melati</string>
     <string name="cd_twist_mirror">Cermin retak dengan pita merah dan melati layu</string>
+    <string name="cd_portrait_raka">Potret Raka</string>
+    <string name="cd_portrait_sari">Potret Sari</string>
+    <string name="cd_portrait_shadow">Potret sosok misterius</string>
 </resources>

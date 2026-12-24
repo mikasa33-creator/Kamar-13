@@ -5,6 +5,7 @@ import android.media.AudioAttributes
 import android.media.AudioFormat
 import android.media.AudioTrack
 import android.os.Build
+import android.os.SystemClock
 import android.os.VibrationEffect
 import android.os.Vibrator
 import android.os.VibratorManager
@@ -14,47 +15,87 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Semaphore
 import kotlin.math.PI
 import kotlin.math.exp
+import kotlin.math.max
 import kotlin.math.sin
 import kotlin.random.Random
 
 /**
- * Procedural horror SFX & ambience synthesizer using pure PCM AudioTrack buffers.
- * Zero external audio assets needed, zero UI-thread blocking.
+ * Crash-safe procedural horror SFX & ambience synthesizer using bounded PCM AudioTrack playback.
+ * Guards against AudioFlinger track exhaustion, sub-minimum static buffers, and emulator audio errors.
  */
 class SoundManager(context: Context) {
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     private val sampleRate = 16000
+    private val maxConcurrentSfx = Semaphore(3)
     private var ambienceJob: Job? = null
 
     @Volatile var soundEnabled: Boolean = true
     @Volatile var hapticsEnabled: Boolean = true
+    @Volatile private var released: Boolean = false
 
-    private val vibrator: Vibrator? = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-        val manager = context.getSystemService(Context.VIBRATOR_MANAGER_SERVICE) as? VibratorManager
-        manager?.defaultVibrator
-    } else {
-        @Suppress("DEPRECATION")
-        context.getSystemService(Context.VIBRATOR_SERVICE) as? Vibrator
+    @Volatile private var lastTypeTickMs: Long = 0L
+    @Volatile private var lastFootstepMs: Long = 0L
+    @Volatile private var lastHeartbeatMs: Long = 0L
+
+    private val minBufferBytes: Int by lazy {
+        try {
+            val min = AudioTrack.getMinBufferSize(
+                sampleRate,
+                AudioFormat.CHANNEL_OUT_MONO,
+                AudioFormat.ENCODING_PCM_16BIT,
+            )
+            if (min > 0) min else 4096
+        } catch (_: Throwable) {
+            4096
+        }
     }
 
-    private val footstepSamples by lazy { generateFootstep() }
-    private val doorCreakSamples by lazy { generateDoorCreak() }
-    private val lockRattleSamples by lazy { generateLockRattle() }
-    private val pickupSamples by lazy { generatePickupChime() }
-    private val typeTickSamples by lazy { generateTypeTick() }
-    private val switchSamples by lazy { generateSwitchClick() }
-    private val heartbeatSamples by lazy { generateHeartbeat() }
-    private val thunderSamples by lazy { generateThunder() }
-    private val twistStingSamples by lazy { generateTwistSting() }
-    private val jumpscareSamples by lazy { generateJumpscare() }
-    private val endingGoodSamples by lazy { generateMelancholicChord() }
-    private val phoneRingSamples by lazy { generatePhoneRing() }
+    private val vibrator: Vibrator? = try {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            val manager = context.getSystemService(Context.VIBRATOR_MANAGER_SERVICE) as? VibratorManager
+            manager?.defaultVibrator
+        } else {
+            @Suppress("DEPRECATION")
+            context.getSystemService(Context.VIBRATOR_SERVICE) as? Vibrator
+        }
+    } catch (_: Throwable) {
+        null
+    }
+
+    private val footstepSamples by lazy { ensureMinBuffer(generateFootstep()) }
+    private val doorCreakSamples by lazy { ensureMinBuffer(generateDoorCreak()) }
+    private val lockRattleSamples by lazy { ensureMinBuffer(generateLockRattle()) }
+    private val pickupSamples by lazy { ensureMinBuffer(generatePickupChime()) }
+    private val typeTickSamples by lazy { ensureMinBuffer(generateTypeTick()) }
+    private val switchSamples by lazy { ensureMinBuffer(generateSwitchClick()) }
+    private val heartbeatSamples by lazy { ensureMinBuffer(generateHeartbeat()) }
+    private val thunderSamples by lazy { ensureMinBuffer(generateThunder()) }
+    private val twistStingSamples by lazy { ensureMinBuffer(generateTwistSting()) }
+    private val jumpscareSamples by lazy { ensureMinBuffer(generateJumpscare()) }
+    private val endingGoodSamples by lazy { ensureMinBuffer(generateMelancholicChord()) }
+    private val phoneRingSamples by lazy { ensureMinBuffer(generatePhoneRing()) }
+
+    private fun ensureMinBuffer(raw: ShortArray): ShortArray {
+        val minSamples = max(raw.size, (minBufferBytes + 1) / 2)
+        return if (raw.size >= minSamples) raw else raw.copyOf(minSamples)
+    }
+
+    private fun nowMs(): Long = try {
+        SystemClock.elapsedRealtime()
+    } catch (_: Throwable) {
+        System.currentTimeMillis()
+    }
 
     fun playFootstep() {
+        val now = nowMs()
+        if (now - lastFootstepMs < 240L) return
+        lastFootstepMs = now
         if (soundEnabled) playPcm(footstepSamples)
     }
 
@@ -74,6 +115,9 @@ class SoundManager(context: Context) {
     }
 
     fun playTypeTick() {
+        val now = nowMs()
+        if (now - lastTypeTickMs < 75L) return
+        lastTypeTickMs = now
         if (soundEnabled) playPcm(typeTickSamples)
     }
 
@@ -83,10 +127,14 @@ class SoundManager(context: Context) {
     }
 
     fun playHeartbeat(intensity: Float = 1f) {
+        val now = nowMs()
+        if (now - lastHeartbeatMs < 320L) return
+        lastHeartbeatMs = now
         if (soundEnabled) {
-            val scaled = if (intensity >= 0.99f) heartbeatSamples else {
+            val safe = intensity.coerceIn(0.25f, 1f)
+            val scaled = if (safe >= 0.99f) heartbeatSamples else {
                 ShortArray(heartbeatSamples.size) { i ->
-                    (heartbeatSamples[i] * intensity.coerceIn(0.25f, 1f)).toInt().toShort()
+                    (heartbeatSamples[i] * safe).toInt().toShort()
                 }
             }
             playPcm(scaled)
@@ -106,7 +154,7 @@ class SoundManager(context: Context) {
 
     fun playJumpscare() {
         if (soundEnabled) playPcm(jumpscareSamples)
-        vibrate(240L, 255)
+        vibrate(220L, 240)
     }
 
     fun playEndingGood() {
@@ -119,45 +167,36 @@ class SoundManager(context: Context) {
     }
 
     fun startAmbience() {
-        if (ambienceJob?.isActive == true) return
+        if (released || ambienceJob?.isActive == true) return
         ambienceJob = scope.launch {
-            val buf = generateRainDrone()
-            while (true) {
-                if (soundEnabled) {
-                    var track: AudioTrack? = null
-                    try {
-                        track = AudioTrack.Builder()
-                            .setAudioAttributes(
-                                AudioAttributes.Builder()
-                                    .setUsage(AudioAttributes.USAGE_GAME)
-                                    .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC)
-                                    .build()
-                            )
-                            .setAudioFormat(
-                                AudioFormat.Builder()
-                                    .setEncoding(AudioFormat.ENCODING_PCM_16BIT)
-                                    .setSampleRate(sampleRate)
-                                    .setChannelMask(AudioFormat.CHANNEL_OUT_MONO)
-                                    .build()
-                            )
-                            .setBufferSizeInBytes(buf.size * 2)
-                            .setTransferMode(AudioTrack.MODE_STATIC)
-                            .build()
-                        track.write(buf, 0, buf.size)
-                        track.play()
-                        delay((buf.size * 1000L / sampleRate) - 60L)
-                    } catch (_: Exception) {
-                        delay(1200L)
-                    } finally {
-                        try {
-                            track?.stop()
-                            track?.release()
-                        } catch (_: Exception) {
+            val buf = ensureMinBuffer(generateRainDrone())
+            var track: AudioTrack? = null
+            try {
+                while (isActive && !released) {
+                    if (soundEnabled) {
+                        if (track == null) {
+                            val candidate = buildStaticTrack(buf, AudioAttributes.CONTENT_TYPE_MUSIC)
+                            if (candidate != null) {
+                                try {
+                                    candidate.setLoopPoints(0, buf.size, -1)
+                                    candidate.play()
+                                    track = candidate
+                                } catch (_: Throwable) {
+                                    releaseTrackQuietly(candidate)
+                                    delay(1500L)
+                                }
+                            } else {
+                                delay(1500L)
+                            }
                         }
+                    } else if (track != null) {
+                        releaseTrackQuietly(track)
+                        track = null
                     }
-                } else {
-                    delay(600L)
+                    delay(450L)
                 }
+            } finally {
+                releaseTrackQuietly(track)
             }
         }
     }
@@ -168,53 +207,92 @@ class SoundManager(context: Context) {
     }
 
     private fun vibrate(durationMs: Long, amplitude: Int) {
-        if (!hapticsEnabled) return
+        if (released || !hapticsEnabled) return
         val v = vibrator ?: return
-        if (!v.hasVibrator()) return
         try {
+            if (!v.hasVibrator()) return
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
                 val amp = if (v.hasAmplitudeControl()) amplitude.coerceIn(1, 255) else VibrationEffect.DEFAULT_AMPLITUDE
-                v.vibrate(VibrationEffect.createOneShot(durationMs, amp))
+                v.vibrate(VibrationEffect.createOneShot(durationMs.coerceIn(5L, 500L), amp))
             } else {
                 @Suppress("DEPRECATION")
-                v.vibrate(durationMs)
+                v.vibrate(durationMs.coerceIn(5L, 500L))
             }
-        } catch (_: Exception) {
+        } catch (_: Throwable) {
         }
     }
 
     private fun playPcm(samples: ShortArray) {
+        if (released || samples.isEmpty()) return
+        if (!maxConcurrentSfx.tryAcquire()) return
         scope.launch {
             var track: AudioTrack? = null
             try {
-                track = AudioTrack.Builder()
-                    .setAudioAttributes(
-                        AudioAttributes.Builder()
-                            .setUsage(AudioAttributes.USAGE_GAME)
-                            .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
-                            .build()
-                    )
-                    .setAudioFormat(
-                        AudioFormat.Builder()
-                            .setEncoding(AudioFormat.ENCODING_PCM_16BIT)
-                            .setSampleRate(sampleRate)
-                            .setChannelMask(AudioFormat.CHANNEL_OUT_MONO)
-                            .build()
-                    )
-                    .setBufferSizeInBytes(samples.size * 2)
-                    .setTransferMode(AudioTrack.MODE_STATIC)
-                    .build()
-                track.write(samples, 0, samples.size)
-                track.play()
-                delay((samples.size * 1000L / sampleRate) + 25L)
-            } catch (_: Exception) {
+                track = buildStaticTrack(samples, AudioAttributes.CONTENT_TYPE_SONIFICATION)
+                if (track != null) {
+                    track.play()
+                    val waitMs = ((samples.size * 1000L) / sampleRate).coerceIn(40L, 2200L) + 30L
+                    delay(waitMs)
+                }
+            } catch (_: Throwable) {
             } finally {
-                try {
-                    track?.stop()
-                    track?.release()
-                } catch (_: Exception) {
+                releaseTrackQuietly(track)
+                maxConcurrentSfx.release()
+            }
+        }
+    }
+
+    private fun buildStaticTrack(samples: ShortArray, contentType: Int): AudioTrack? {
+        if (released) return null
+        var track: AudioTrack? = null
+        return try {
+            val byteSize = max(samples.size * 2, minBufferBytes)
+            track = AudioTrack.Builder()
+                .setAudioAttributes(
+                    AudioAttributes.Builder()
+                        .setUsage(AudioAttributes.USAGE_GAME)
+                        .setContentType(contentType)
+                        .build()
+                )
+                .setAudioFormat(
+                    AudioFormat.Builder()
+                        .setEncoding(AudioFormat.ENCODING_PCM_16BIT)
+                        .setSampleRate(sampleRate)
+                        .setChannelMask(AudioFormat.CHANNEL_OUT_MONO)
+                        .build()
+                )
+                .setBufferSizeInBytes(byteSize)
+                .setTransferMode(AudioTrack.MODE_STATIC)
+                .build()
+            if (track.state != AudioTrack.STATE_INITIALIZED) {
+                releaseTrackQuietly(track)
+                null
+            } else {
+                val written = track.write(samples, 0, samples.size)
+                if (written < 0) {
+                    releaseTrackQuietly(track)
+                    null
+                } else {
+                    track
                 }
             }
+        } catch (_: Throwable) {
+            releaseTrackQuietly(track)
+            null
+        }
+    }
+
+    private fun releaseTrackQuietly(track: AudioTrack?) {
+        if (track == null) return
+        try {
+            if (track.playState == AudioTrack.PLAYSTATE_PLAYING) {
+                track.stop()
+            }
+        } catch (_: Throwable) {
+        }
+        try {
+            track.release()
+        } catch (_: Throwable) {
         }
     }
 
@@ -286,7 +364,7 @@ class SoundManager(context: Context) {
         for (i in 0 until count) {
             val t = i.toFloat() / sampleRate
             val env = exp(-t * 140f)
-            val s = sin(2.0 * PI * 760.0 * t) * env * 0.09
+            val s = sin(2.0 * PI * 760.0 * t) * env * 0.08
             out[i] = (s.coerceIn(-1.0, 1.0) * Short.MAX_VALUE).toInt().toShort()
         }
         return out
@@ -327,7 +405,6 @@ class SoundManager(context: Context) {
         for (i in 0 until count) {
             val t = i.toFloat() / sampleRate
             val white = rng.nextFloat() * 2f - 1f
-            // Low-pass filter to create deep distant rolling thunder
             last = last * 0.94f + white * 0.06f
             val env = (1f - exp(-t * 14f)) * exp(-t * 1.9f)
             val s = last * env * 2.8f
@@ -340,7 +417,6 @@ class SoundManager(context: Context) {
         val dur = 1.35f
         val count = (sampleRate * dur).toInt()
         val out = ShortArray(count)
-        // Eerie dissonant minor second + tritone string swell
         val freqs = floatArrayOf(110f, 116.54f, 155.56f, 233.08f, 311.13f)
         for (i in 0 until count) {
             val t = i.toFloat() / sampleRate
@@ -375,7 +451,6 @@ class SoundManager(context: Context) {
         val dur = 1.9f
         val count = (sampleRate * dur).toInt()
         val out = ShortArray(count)
-        // Soft A minor add9 piano chord
         val notes = floatArrayOf(220.0f, 261.63f, 329.63f, 493.88f)
         for (i in 0 until count) {
             val t = i.toFloat() / sampleRate
@@ -418,7 +493,6 @@ class SoundManager(context: Context) {
             val t = i.toFloat() / sampleRate
             val white = rng.nextFloat() * 2f - 1f
             last = last * 0.86f + white * 0.14f
-            // Very soft low ominous drone underneath rain hiss
             val drone = sin(2.0 * PI * 58.0 * t) * 0.08 + sin(2.0 * PI * 61.5 * t) * 0.05
             val s = (last * 0.09 + drone * 0.22).coerceIn(-1.0, 1.0)
             out[i] = (s * Short.MAX_VALUE).toInt().toShort()
@@ -427,6 +501,7 @@ class SoundManager(context: Context) {
     }
 
     fun release() {
+        released = true
         stopAmbience()
         scope.cancel()
     }

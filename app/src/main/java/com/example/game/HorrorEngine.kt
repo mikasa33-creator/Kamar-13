@@ -1,6 +1,7 @@
 package com.example.game
 
 import kotlin.math.abs
+import kotlin.math.floor
 import kotlin.math.hypot
 import kotlin.math.roundToInt
 import kotlin.math.sin
@@ -54,6 +55,7 @@ class HorrorEngine(
         private set
 
     val dustMotes = ArrayList<DustMote>(28)
+    val rainDrops = ArrayList<RainDrop>(38)
 
     private var footstepTimer: Float = 0f
     private var heartbeatTimer: Float = 0f
@@ -61,6 +63,7 @@ class HorrorEngine(
     private var doorCooldown: Float = 0f
     private var pendingDoor: DoorLink? = null
     private var transitionDir: Int = 0 // 1 = fade out, -1 = fade in
+    private var caughtFired: Boolean = false
 
     private val moveSpeed = 3.25f
     private val playerRadius = 0.28f
@@ -74,6 +77,7 @@ class HorrorEngine(
 
     init {
         initDust()
+        initRain()
     }
 
     private fun initDust() {
@@ -88,6 +92,22 @@ class HorrorEngine(
                     vy = -0.06f - rng.nextFloat() * 0.14f,
                     size = 1.4f + rng.nextFloat() * 2.2f,
                     alpha = 0.16f + rng.nextFloat() * 0.28f,
+                )
+            )
+        }
+    }
+
+    private fun initRain() {
+        val rng = Random(294)
+        rainDrops.clear()
+        repeat(38) {
+            rainDrops.add(
+                RainDrop(
+                    x = rng.nextFloat(),
+                    y = rng.nextFloat(),
+                    speed = 0.95f + rng.nextFloat() * 0.75f,
+                    length = 0.045f + rng.nextFloat() * 0.055f,
+                    alpha = 0.18f + rng.nextFloat() * 0.30f,
                 )
             )
         }
@@ -115,6 +135,7 @@ class HorrorEngine(
         entity.x = 2.2f
         entity.y = 4.2f
         entity.dir = 1f
+        caughtFired = false
         nextLightningTimer = 5.5f
     }
 
@@ -130,6 +151,7 @@ class HorrorEngine(
         entity.dir = 1f
         entity.chasing = false
         dangerLevel = 0f
+        caughtFired = false
         doorCooldown = 0.5f
         transitionDir = -1
         transitionAlpha = 1f
@@ -250,6 +272,21 @@ class HorrorEngine(
             if (m.x > currentRoom.width) m.x = 0f
         }
 
+        // Update diagonal normalized rain streaks for outdoor Garden scenes
+        if (currentRoom.isOutdoorRain) {
+            for (r in rainDrops) {
+                r.x -= r.speed * 0.24f * dt
+                r.y += r.speed * dt
+                if (r.y > 1.08f) {
+                    r.y = -0.08f
+                    r.x = (r.x + 1.25f) % 1.15f
+                }
+                if (r.x < -0.1f) {
+                    r.x = 1.1f
+                }
+            }
+        }
+
         // Player movement & collision
         val activeMove = canMove && !isHiding && transitionDir == 0 && (abs(inputX) > 0.1f || abs(inputY) > 0.1f)
         isMoving = activeMove
@@ -303,14 +340,14 @@ class HorrorEngine(
             (wx + r) to (wy + r * 0.8f),
         )
         for ((cx, cy) in checks) {
-            if (!room.isWalkable(cx.toInt(), cy.toInt())) return false
+            if (!room.isWalkable(floor(cx).toInt(), floor(cy).toInt())) return false
         }
         return true
     }
 
     private fun checkDoorTrigger(flags: Set<StoryFlag>) {
-        val ptx = playerX.toInt()
-        val pty = playerY.toInt()
+        val ptx = floor(playerX).toInt()
+        val pty = floor(playerY).toInt()
         val door = currentRoom.doors[ptx to pty] ?: return
         val lockFlag = door.lockedByFlag
         if (lockFlag != null && lockFlag !in flags) {
@@ -328,6 +365,7 @@ class HorrorEngine(
             "hall_door_sari" -> currentRoom.doors[3 to 1]
             "hall_door_sto" -> currentRoom.doors[11 to 4]
             "hall_door_13" -> currentRoom.doors[6 to 0]
+            "sto_door_garden" -> currentRoom.doors[9 to 4]
             else -> null
         } ?: return false
 
@@ -388,8 +426,9 @@ class HorrorEngine(
             }
         }
 
-        // Caught check
-        if (!isHiding && dist < 0.56f && transitionDir == 0 && StoryFlag.ROOM13_UNLOCKED !in flags) {
+        // Caught check (fire only once until respawn/reset)
+        if (!caughtFired && !isHiding && dist < 0.56f && transitionDir == 0 && StoryFlag.ROOM13_UNLOCKED !in flags) {
+            caughtFired = true
             shakeStrength = 1.0f
             onCaught?.invoke()
         }

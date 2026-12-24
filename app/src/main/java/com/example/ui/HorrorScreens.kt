@@ -1,7 +1,9 @@
 package com.example.ui
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
@@ -11,13 +13,16 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.gestures.detectDragGestures
-import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -78,6 +83,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
@@ -99,7 +105,11 @@ import com.example.game.GameScreen
 import com.example.game.HorrorCanvas
 import com.example.game.HorrorUiState
 import com.example.game.ItemId
+import com.example.game.PortraitId
+import com.example.game.PrologueBackdrop
+import com.example.game.PrologueSlide
 import com.example.game.Speaker
+import com.example.game.StoryScript
 import com.example.ui.theme.AgedAsh
 import com.example.ui.theme.BloodCrimson
 import com.example.ui.theme.BrassBorder
@@ -131,6 +141,7 @@ fun Kamar13Screen(
             state.showInventory -> viewModel.toggleInventory(false)
             state.showPadlock -> viewModel.closePadlock()
             state.activeDialogue != null -> viewModel.advanceDialogue()
+            state.screen == GameScreen.PROLOGUE -> viewModel.returnToTitle()
             state.screen == GameScreen.PLAYING -> viewModel.pauseGame()
             state.screen == GameScreen.PAUSED -> viewModel.resumeGame()
             state.screen == GameScreen.CAUGHT -> viewModel.returnToTitle()
@@ -150,6 +161,19 @@ fun Kamar13Screen(
                 onToggleSound = viewModel::toggleSound,
                 onToggleHaptics = viewModel::toggleHaptics,
             )
+
+            GameScreen.PROLOGUE -> {
+                val slides = remember { StoryScript.prologue() }
+                val slide = slides.getOrElse(state.prologueIndex) { slides.last() }
+                PrologueScreen(
+                    slide = slide,
+                    slideIndex = state.prologueIndex,
+                    totalSlides = slides.size,
+                    onTypeTick = { viewModel.soundManager.playTypeTick() },
+                    onAdvance = viewModel::advancePrologue,
+                    onSkip = viewModel::skipPrologue,
+                )
+            }
 
             GameScreen.PLAYING, GameScreen.PAUSED -> {
                 val canMove = state.screen == GameScreen.PLAYING &&
@@ -200,6 +224,50 @@ fun Kamar13Screen(
                     onToggleLantern = viewModel::toggleLantern,
                     onOpenBag = { viewModel.toggleInventory(true) },
                 )
+
+                // Cinematic chapter title banner overlay
+                AnimatedVisibility(
+                    visible = state.chapterBanner != null,
+                    enter = fadeIn(tween(450)) + slideInVertically(tween(450)) { -it / 2 },
+                    exit = fadeOut(tween(500)) + slideOutVertically(tween(500)) { -it / 2 },
+                    modifier = Modifier
+                        .align(Alignment.TopCenter)
+                        .statusBarsPadding()
+                        .padding(top = 74.dp, start = 20.dp, end = 20.dp),
+                ) {
+                    Surface(
+                        color = PanelDark.copy(alpha = 0.92f),
+                        shape = RoundedCornerShape(8.dp),
+                        border = BorderStroke(1.2.dp, BrassBorder),
+                        modifier = Modifier.widthIn(max = 420.dp),
+                    ) {
+                        Column(
+                            modifier = Modifier.padding(horizontal = 22.dp, vertical = 10.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .width(48.dp)
+                                    .height(1.dp)
+                                    .background(LanternAmber.copy(alpha = 0.65f)),
+                            )
+                            Spacer(Modifier.height(6.dp))
+                            Text(
+                                text = state.chapterBanner.orEmpty(),
+                                style = MaterialTheme.typography.titleMedium.copy(letterSpacing = 1.2.sp),
+                                color = LanternGlow,
+                                textAlign = TextAlign.Center,
+                            )
+                            Spacer(Modifier.height(6.dp))
+                            Box(
+                                modifier = Modifier
+                                    .width(48.dp)
+                                    .height(1.dp)
+                                    .background(LanternAmber.copy(alpha = 0.65f)),
+                            )
+                        }
+                    }
+                }
 
                 // Hiding indicator overlay
                 AnimatedVisibility(
@@ -312,6 +380,18 @@ private fun TitleScreen(
         animationSpec = infiniteRepeatable(tween(2400), RepeatMode.Reverse),
         label = "flicker",
     )
+    val rainPhase by inf.animateFloat(
+        initialValue = 0f,
+        targetValue = 1f,
+        animationSpec = infiniteRepeatable(tween(1400, easing = LinearEasing), RepeatMode.Restart),
+        label = "titleRain",
+    )
+    val titleDrops = remember {
+        val rng = Random(77)
+        List(32) {
+            Triple(rng.nextFloat(), rng.nextFloat(), 0.04f + rng.nextFloat() * 0.06f)
+        }
+    }
 
     Box(modifier = Modifier.fillMaxSize()) {
         Image(
@@ -320,6 +400,23 @@ private fun TitleScreen(
             modifier = Modifier.fillMaxSize(),
             contentScale = ContentScale.Crop,
         )
+        // Subtle anime-style diagonal rain streaks behind title UI
+        Canvas(modifier = Modifier.fillMaxSize()) {
+            val w = size.width
+            val h = size.height
+            if (w <= 1f || h <= 1f) return@Canvas
+            for ((sx, sy, lenNorm) in titleDrops) {
+                val y = ((sy + rainPhase) % 1.15f - 0.08f) * h
+                val x = ((sx - rainPhase * 0.22f + 1f) % 1.1f) * w
+                val len = lenNorm * h
+                drawLine(
+                    color = Color(0xFFD0E4FF).copy(alpha = 0.20f),
+                    start = Offset(x, y),
+                    end = Offset(x - len * 0.22f, y + len),
+                    strokeWidth = 1.3f * density,
+                )
+            }
+        }
         // Dramatic top & bottom vignette for legible typography
         Box(
             modifier = Modifier
@@ -453,6 +550,352 @@ private fun TitleScreen(
 }
 
 @Composable
+private fun PrologueScreen(
+    slide: PrologueSlide,
+    slideIndex: Int,
+    totalSlides: Int,
+    onTypeTick: () -> Unit,
+    onAdvance: () -> Unit,
+    onSkip: () -> Unit,
+) {
+    val isLastSlide = slideIndex >= totalSlides - 1
+    var visibleChars by remember(slideIndex) { mutableIntStateOf(0) }
+    val isFinished = visibleChars >= slide.text.length
+
+    LaunchedEffect(slideIndex) {
+        visibleChars = 0
+        for (i in 1..slide.text.length) {
+            if (visibleChars >= slide.text.length) break
+            visibleChars = i
+            if (i % 3 == 0 && slide.text[i - 1] != ' ') onTypeTick()
+            delay(if (slide.glitch) 26L else 19L)
+        }
+    }
+
+    val inf = rememberInfiniteTransition(label = "prologueFx")
+    val rainPhase by inf.animateFloat(
+        initialValue = 0f,
+        targetValue = 1f,
+        animationSpec = infiniteRepeatable(tween(1500, easing = LinearEasing), RepeatMode.Restart),
+        label = "prologueRain",
+    )
+    val caretAlpha by inf.animateFloat(
+        initialValue = 0.25f,
+        targetValue = 1f,
+        animationSpec = infiniteRepeatable(tween(520), RepeatMode.Reverse),
+        label = "prologueCaret",
+    )
+    val rainDrops = remember {
+        val rng = Random(2023)
+        List(30) {
+            Triple(rng.nextFloat(), rng.nextFloat(), 0.045f + rng.nextFloat() * 0.055f)
+        }
+    }
+    val glitchOffset = remember(slideIndex, visibleChars) {
+        if (slide.glitch && visibleChars < slide.text.length) {
+            IntOffset(Random.nextInt(-3, 4), Random.nextInt(-1, 2))
+        } else {
+            IntOffset.Zero
+        }
+    }
+
+    val advanceOrComplete = {
+        if (!isFinished) {
+            visibleChars = slide.text.length
+        } else {
+            onAdvance()
+        }
+    }
+
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(ObsidianBg)
+            .testTag("prologue_screen"),
+    ) {
+        // Crossfading dramatic background illustration
+        AnimatedContent(
+            targetState = slide.backdrop,
+            transitionSpec = { fadeIn(tween(650)) togetherWith fadeOut(tween(450)) },
+            label = "prologueBackdrop",
+        ) { backdrop ->
+            val bgRes = when (backdrop) {
+                PrologueBackdrop.RAIN_HALL -> R.drawable.img_horror_title_bg
+                PrologueBackdrop.FLASHBACK_MIRROR -> R.drawable.img_twist_mirror
+            }
+            Image(
+                painter = painterResource(id = bgRes),
+                contentDescription = null,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier.fillMaxSize().alpha(if (backdrop == PrologueBackdrop.FLASHBACK_MIRROR) 0.56f else 0.70f),
+            )
+        }
+
+        // Animated rain overlay
+        Canvas(modifier = Modifier.fillMaxSize()) {
+            val w = size.width
+            val h = size.height
+            if (w <= 1f || h <= 1f) return@Canvas
+            val dropColor = if (slide.glitch) BloodCrimson.copy(alpha = 0.22f) else Color(0xFFD0E4FF).copy(alpha = 0.22f)
+            for ((sx, sy, lenNorm) in rainDrops) {
+                val y = ((sy + rainPhase) % 1.15f - 0.08f) * h
+                val x = ((sx - rainPhase * 0.22f + 1f) % 1.1f) * w
+                val len = lenNorm * h
+                drawLine(
+                    color = dropColor,
+                    start = Offset(x, y),
+                    end = Offset(x - len * 0.22f, y + len),
+                    strokeWidth = 1.3f * density,
+                )
+            }
+        }
+
+        // Moody gradient scrim for crystal-clear reading contrast (tap anywhere to advance)
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(
+                    Brush.verticalGradient(
+                        0.0f to ObsidianBg.copy(alpha = 0.88f),
+                        0.42f to ObsidianBg.copy(alpha = 0.36f),
+                        0.72f to ObsidianBg.copy(alpha = 0.80f),
+                        1.0f to ObsidianBg.copy(alpha = 0.96f),
+                    )
+                )
+                .clickable(
+                    interactionSource = remember { MutableInteractionSource() },
+                    indication = null,
+                    onClick = advanceOrComplete,
+                ),
+        )
+
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .statusBarsPadding()
+                .navigationBarsPadding()
+                .padding(horizontal = 20.dp, vertical = 16.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            // Top bar: PROLOG pill + Skip button (48dp touch target)
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .widthIn(max = 560.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Surface(
+                    color = PanelDark.copy(alpha = 0.86f),
+                    shape = RoundedCornerShape(6.dp),
+                    border = BorderStroke(1.dp, if (slide.glitch) BloodCrimson else BrassSoft),
+                ) {
+                    Text(
+                        text = "${stringResource(R.string.label_prologue)} • ${slideIndex + 1}/$totalSlides",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = if (slide.glitch) BloodCrimson else LanternGlow,
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp),
+                    )
+                }
+
+                Surface(
+                    onClick = onSkip,
+                    shape = RoundedCornerShape(6.dp),
+                    color = PanelDark.copy(alpha = 0.86f),
+                    border = BorderStroke(1.dp, BrassSoft),
+                    modifier = Modifier
+                        .minimumInteractiveComponentSize()
+                        .testTag("skip_prologue_button"),
+                ) {
+                    Text(
+                        text = "${stringResource(R.string.action_skip)} →",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = JasmineCream,
+                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
+                    )
+                }
+            }
+
+            Spacer(Modifier.height(26.dp))
+
+            // Animated timestamp & dramatic scene title
+            AnimatedContent(
+                targetState = slide.timestamp to slide.title,
+                transitionSpec = {
+                    (fadeIn(tween(420)) + slideInVertically(tween(420)) { -it / 4 }) togetherWith fadeOut(tween(260))
+                },
+                label = "prologueHeader",
+            ) { (timestamp, title) ->
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Text(
+                        text = timestamp,
+                        style = MaterialTheme.typography.labelLarge.copy(letterSpacing = 1.6.sp),
+                        color = if (slide.glitch) BloodCrimson else LanternAmber,
+                        textAlign = TextAlign.Center,
+                    )
+                    Spacer(Modifier.height(6.dp))
+                    Text(
+                        text = title,
+                        style = MaterialTheme.typography.displayLarge.copy(fontSize = 32.sp),
+                        color = JasmineCream,
+                        textAlign = TextAlign.Center,
+                    )
+                }
+            }
+
+            Spacer(Modifier.weight(1f))
+
+            // Large visual-novel anime portrait centerpiece
+            AnimatedContent(
+                targetState = slide.portrait,
+                transitionSpec = {
+                    (fadeIn(tween(380)) + scaleIn(tween(380), initialScale = 0.94f)) togetherWith fadeOut(tween(240))
+                },
+                label = "prologuePortrait",
+            ) { portrait ->
+                val portraitRes = when (portrait) {
+                    PortraitId.RAKA -> R.drawable.img_portrait_raka
+                    PortraitId.SARI -> R.drawable.img_portrait_sari
+                    PortraitId.SHADOW -> R.drawable.img_portrait_shadow
+                    PortraitId.NONE -> null
+                }
+                if (portraitRes != null) {
+                    val borderCol = when (portrait) {
+                        PortraitId.SHADOW -> BloodCrimson
+                        PortraitId.SARI -> WhisperRose
+                        else -> BrassBorder
+                    }
+                    val portraitCd = when (portrait) {
+                        PortraitId.RAKA -> R.string.cd_portrait_raka
+                        PortraitId.SARI -> R.string.cd_portrait_sari
+                        else -> R.string.cd_portrait_shadow
+                    }
+                    Surface(
+                        shape = RoundedCornerShape(14.dp),
+                        color = ObsidianBg,
+                        border = BorderStroke(2.dp, borderCol),
+                        modifier = Modifier
+                            .padding(bottom = 14.dp)
+                            .size(width = 168.dp, height = 224.dp)
+                            .offset { if (slide.glitch) glitchOffset else IntOffset.Zero },
+                    ) {
+                        Image(
+                            painter = painterResource(id = portraitRes),
+                            contentDescription = stringResource(portraitCd),
+                            contentScale = ContentScale.Crop,
+                            modifier = Modifier.fillMaxSize(),
+                        )
+                    }
+                }
+            }
+
+            // Story narration card
+            Surface(
+                shape = RoundedCornerShape(10.dp),
+                color = PanelDark.copy(alpha = 0.94f),
+                border = BorderStroke(1.6.dp, if (slide.glitch) BloodCrimson else BrassBorder),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .widthIn(max = 560.dp)
+                    .offset { glitchOffset }
+                    .clickable(
+                        interactionSource = remember { MutableInteractionSource() },
+                        indication = null,
+                        onClick = advanceOrComplete,
+                    )
+                    .testTag("prologue_card"),
+            ) {
+                Column(
+                    modifier = Modifier.padding(horizontal = 20.dp, vertical = 16.dp),
+                ) {
+                    if (slide.speaker != Speaker.NARRATOR) {
+                        Text(
+                            text = slide.speaker.displayName.uppercase(),
+                            style = MaterialTheme.typography.labelLarge,
+                            color = slide.speaker.color,
+                            modifier = Modifier.padding(bottom = 4.dp),
+                        )
+                    }
+                    Text(
+                        text = slide.text.take(visibleChars),
+                        style = MaterialTheme.typography.bodyLarge.copy(
+                            lineHeight = 24.sp,
+                            color = if (slide.glitch) WhisperRose else JasmineCream,
+                        ),
+                        modifier = Modifier.heightIn(min = 66.dp),
+                    )
+                    Spacer(Modifier.height(10.dp))
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        // Slide progress dots
+                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            repeat(totalSlides) { idx ->
+                                Box(
+                                    modifier = Modifier
+                                        .size(width = if (idx == slideIndex) 18.dp else 7.dp, height = 6.dp)
+                                        .clip(CircleShape)
+                                        .background(
+                                            when {
+                                                idx == slideIndex && slide.glitch -> BloodCrimson
+                                                idx == slideIndex -> LanternAmber
+                                                idx < slideIndex -> BrassSoft
+                                                else -> AgedAsh.copy(alpha = 0.35f)
+                                            }
+                                        ),
+                                )
+                            }
+                        }
+
+                        if (isFinished && !isLastSlide) {
+                            Text(
+                                text = "${stringResource(R.string.label_tap_continue)} ▼",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = LanternAmber,
+                                modifier = Modifier.alpha(caretAlpha),
+                            )
+                        }
+                    }
+                }
+            }
+
+            // Explicit final CTA button on the last prologue slide
+            AnimatedVisibility(
+                visible = isFinished && isLastSlide,
+                enter = fadeIn(tween(300)) + slideInVertically { it / 2 },
+            ) {
+                Button(
+                    onClick = onAdvance,
+                    modifier = Modifier
+                        .padding(top = 14.dp)
+                        .fillMaxWidth()
+                        .widthIn(max = 360.dp)
+                        .height(54.dp)
+                        .testTag("enter_inn_button"),
+                    shape = RoundedCornerShape(8.dp),
+                    border = BorderStroke(1.5.dp, BrassBorder),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = Color(0xE02B1B1D),
+                        contentColor = JasmineCream,
+                    ),
+                ) {
+                    Icon(Icons.Rounded.PlayArrow, contentDescription = null, tint = LanternAmber)
+                    Spacer(Modifier.width(8.dp))
+                    Text(
+                        text = stringResource(R.string.action_enter_inn).uppercase(),
+                        style = MaterialTheme.typography.titleMedium.copy(letterSpacing = 1.4.sp),
+                    )
+                }
+            }
+
+            Spacer(Modifier.height(10.dp))
+        }
+    }
+}
+
+@Composable
 private fun EndingBadgeChip(letter: String, unlocked: Boolean) {
     Surface(
         shape = RoundedCornerShape(4.dp),
@@ -481,6 +924,7 @@ private fun HorrorHud(
             com.example.game.RoomId.RECEPTION -> R.string.room_reception
             com.example.game.RoomId.SARI_ROOM -> R.string.room_sari
             com.example.game.RoomId.STORAGE -> R.string.room_storage
+            com.example.game.RoomId.GARDEN -> R.string.room_garden
             com.example.game.RoomId.ROOM_13 -> R.string.room_13
         }
     )
@@ -695,33 +1139,21 @@ private fun VirtualDPad(
             .border(1.5.dp, BrassSoft, CircleShape)
             .testTag("dpad_control")
             .pointerInput(Unit) {
-                detectTapGestures(
-                    onPress = { offset ->
-                        resolve(offset.x - size.width * 0.5f, offset.y - size.height * 0.5f)
-                        tryAwaitRelease()
-                        activeDir = ""
-                        onDirectionChange(0f, 0f)
-                    }
-                )
-            }
-            .pointerInput(Unit) {
-                detectDragGestures(
-                    onDragStart = { offset ->
-                        resolve(offset.x - size.width * 0.5f, offset.y - size.height * 0.5f)
-                    },
-                    onDrag = { change, _ ->
+                awaitEachGesture {
+                    val down = awaitFirstDown(requireUnconsumed = false)
+                    resolve(down.position.x - size.width * 0.5f, down.position.y - size.height * 0.5f)
+                    while (true) {
+                        val event = awaitPointerEvent()
+                        val change = event.changes.firstOrNull { it.id == down.id }
+                        if (change == null || !change.pressed) {
+                            break
+                        }
                         change.consume()
                         resolve(change.position.x - size.width * 0.5f, change.position.y - size.height * 0.5f)
-                    },
-                    onDragEnd = {
-                        activeDir = ""
-                        onDirectionChange(0f, 0f)
-                    },
-                    onDragCancel = {
-                        activeDir = ""
-                        onDirectionChange(0f, 0f)
-                    },
-                )
+                    }
+                    activeDir = ""
+                    onDirectionChange(0f, 0f)
+                }
             },
         contentAlignment = Alignment.Center,
     ) {
@@ -774,16 +1206,19 @@ private fun DialogueBox(
     LaunchedEffect(line) {
         visibleChars = 0
         for (i in 1..line.text.length) {
+            if (visibleChars >= line.text.length) break
             visibleChars = i
             if (i % 3 == 0 && line.text[i - 1] != ' ') onTypeTick()
             delay(if (line.glitch) 26L else 18L)
         }
     }
 
-    val glitchOffset = if (line.glitch) {
-        IntOffset(Random.nextInt(-2, 3), Random.nextInt(-1, 2))
-    } else {
-        IntOffset.Zero
+    val glitchOffset = remember(line, visibleChars) {
+        if (line.glitch && visibleChars < line.text.length) {
+            IntOffset(Random.nextInt(-2, 3), Random.nextInt(-1, 2))
+        } else {
+            IntOffset.Zero
+        }
     }
 
     val shownText = line.text.take(visibleChars)
@@ -852,6 +1287,76 @@ private fun DialogueBox(
                                     modifier = Modifier.size(16.dp),
                                 )
                             }
+                        }
+                    }
+                }
+            }
+        }
+
+        // Anime character portrait bust sliding above the dialogue frame
+        val shownPortrait = if (isFinished && line.choices.isNotEmpty()) PortraitId.NONE else line.portrait
+        AnimatedContent(
+            targetState = shownPortrait,
+            transitionSpec = {
+                (fadeIn(tween(240)) + slideInVertically(tween(240)) { it / 4 }) togetherWith fadeOut(tween(180))
+            },
+            label = "portraitTransition",
+        ) { portrait ->
+            val portraitRes = when (portrait) {
+                PortraitId.RAKA -> R.drawable.img_portrait_raka
+                PortraitId.SARI -> R.drawable.img_portrait_sari
+                PortraitId.SHADOW -> R.drawable.img_portrait_shadow
+                PortraitId.NONE -> null
+            }
+            if (portraitRes != null) {
+                val alignRight = portrait == PortraitId.SARI || portrait == PortraitId.SHADOW
+                val frameBorder = when (portrait) {
+                    PortraitId.SHADOW -> BloodCrimson
+                    PortraitId.SARI -> WhisperRose.copy(alpha = 0.85f)
+                    else -> BrassBorder
+                }
+                val cdRes = when (portrait) {
+                    PortraitId.RAKA -> R.string.cd_portrait_raka
+                    PortraitId.SARI -> R.string.cd_portrait_sari
+                    else -> R.string.cd_portrait_shadow
+                }
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 4.dp),
+                    contentAlignment = if (alignRight) Alignment.BottomEnd else Alignment.BottomStart,
+                ) {
+                    Surface(
+                        shape = RoundedCornerShape(10.dp),
+                        color = ObsidianBg,
+                        border = BorderStroke(
+                            width = if (portrait == PortraitId.SHADOW || line.glitch) 2.dp else 1.5.dp,
+                            color = if (line.glitch) BloodCrimson else frameBorder,
+                        ),
+                        modifier = Modifier
+                            .size(width = 112.dp, height = 148.dp)
+                            .offset { if (portrait == PortraitId.SHADOW && line.glitch) glitchOffset else IntOffset.Zero }
+                            .testTag("dialogue_portrait"),
+                    ) {
+                        Box {
+                            Image(
+                                painter = painterResource(id = portraitRes),
+                                contentDescription = stringResource(cdRes),
+                                contentScale = ContentScale.Crop,
+                                modifier = Modifier.fillMaxSize(),
+                            )
+                            // Bottom soft gradient blend into dialogue box
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(34.dp)
+                                    .align(Alignment.BottomCenter)
+                                    .background(
+                                        Brush.verticalGradient(
+                                            colors = listOf(Color.Transparent, ObsidianBg.copy(alpha = 0.72f)),
+                                        )
+                                    ),
+                            )
                         }
                     }
                 }
@@ -1303,17 +1808,50 @@ private fun EndingScreen(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
+            val endingPortraitRes = when (ending.portrait) {
+                PortraitId.RAKA -> R.drawable.img_portrait_raka
+                PortraitId.SARI -> R.drawable.img_portrait_sari
+                PortraitId.SHADOW -> R.drawable.img_portrait_shadow
+                PortraitId.NONE -> null
+            }
+            val endingPortraitCd = when (ending.portrait) {
+                PortraitId.RAKA -> R.string.cd_portrait_raka
+                PortraitId.SARI -> R.string.cd_portrait_sari
+                else -> R.string.cd_portrait_shadow
+            }
+
             AnimatedVisibility(visible = true, enter = fadeIn() + scaleIn()) {
-                Image(
-                    painter = painterResource(id = R.drawable.img_twist_mirror),
-                    contentDescription = stringResource(R.string.cd_twist_mirror),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(190.dp)
-                        .clip(RoundedCornerShape(8.dp))
-                        .border(1.5.dp, BrassBorder, RoundedCornerShape(8.dp)),
-                    contentScale = ContentScale.Crop,
-                )
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Image(
+                        painter = painterResource(id = R.drawable.img_twist_mirror),
+                        contentDescription = stringResource(R.string.cd_twist_mirror),
+                        modifier = Modifier
+                            .weight(1f)
+                            .height(176.dp)
+                            .clip(RoundedCornerShape(8.dp))
+                            .border(1.5.dp, BrassBorder, RoundedCornerShape(8.dp)),
+                        contentScale = ContentScale.Crop,
+                    )
+                    if (endingPortraitRes != null) {
+                        Image(
+                            painter = painterResource(id = endingPortraitRes),
+                            contentDescription = stringResource(endingPortraitCd),
+                            modifier = Modifier
+                                .size(width = 112.dp, height = 176.dp)
+                                .clip(RoundedCornerShape(8.dp))
+                                .border(
+                                    1.5.dp,
+                                    if (ending.isGood) LanternAmber else BloodCrimson,
+                                    RoundedCornerShape(8.dp),
+                                ),
+                            contentScale = ContentScale.Crop,
+                        )
+                    }
+                }
             }
 
             Text(
