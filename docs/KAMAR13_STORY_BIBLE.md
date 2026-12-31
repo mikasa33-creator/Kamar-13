@@ -121,3 +121,18 @@ Unlock after finding all Arman-related hidden clues and all four key objects. Ra
 - Optional content must not soft-lock the main story.
 - Run unit/Robolectric tests and Android debug build after changes.
 - A successful source commit is not proof that the APK was tested on a physical device.
+
+
+## 12. Dialogue and prose standard — human-first writing
+
+The game must not read like a quest walkthrough or a generated synopsis. Treat every line as something a frightened, tired, grieving, or guarded person would actually say in that moment.
+
+- **One speaker, one voice.** Raka is immediate and uncertain; he notices concrete things before explaining them. Darmo avoids direct answers and speaks like a tired former night guard. Naya is observant and practical, but does not narrate the whole plot. Ratna chooses her words carefully because she helped conceal the 2016 incident. Sari is warm and specific, never a lore dispenser.
+- **Let players connect clues.** Do not have characters list numbered facts, room routes, item combinations, or the full solution in dialogue. Put navigation in objectives, maps, journal UI, and interaction hints instead.
+- **Prefer evidence over explanation.** A date on a report, a name tag, a missing register page, or a reflection that moves late should carry the reveal. Dialogue should react to the evidence, not repeat it.
+- **Keep reactions human-sized.** Use pauses sparingly, unfinished thoughts, corrections, and concrete memories. Avoid every line ending in an ellipsis or dramatic exclamation.
+- **Do not state a theory as fact too early.** Let Raka and the player be unsure until the evidence supports a conclusion.
+- **Read aloud test.** If dialogue sounds like a tutorial, synopsis, slogan, or formal translation, rewrite it.
+- **No mechanical exposition in character dialogue.** Explain controls and objectives through UI. Keep dialogue focused on character, tension, and consequence.
+
+Preserve the canon, puzzle code 294, room/item/ending IDs, and save compatibility.

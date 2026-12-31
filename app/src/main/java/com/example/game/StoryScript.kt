@@ -9,7 +9,7 @@ object StoryScript {
             timestamp = "MALAM KEBAKARAN • 14 OKT 2023",
             title = "Dua Bersaudara",
             speaker = Speaker.NARRATOR,
-            text = "Raka (19) dan kakaknya, Sari (23), menginap di Penginapan Melati untuk merayakan ulang tahun Raka. Tepat pukul 02:14, kebakaran melanda lantai atas—waktu yang sama ketika cermin Kamar 13 pertama kali memantulkan sesuatu yang tidak berada di ruangan.",
+            text = "Malam itu Raka baru saja berulang tahun. Ia dan Sari menginap di Penginapan Melati, jauh dari rumah. Hujan turun sejak tengah malam. Lalu, pukul 02:14, seseorang berteriak dari lantai atas. Api sudah lebih dulu menyebar.",
             portrait = PortraitId.NONE,
             backdrop = PrologueBackdrop.RAIN_HALL,
             sfx = "thunder",
@@ -18,7 +18,7 @@ object StoryScript {
             timestamp = "DETIK TERAKHIR • 02:14",
             title = "Satu Keputusan",
             speaker = Speaker.SARI,
-            text = "\"Raka! Pegang tanganku—jendelanya sudah terbuka!\" Pintu besi roboh memutus jalan mereka. Raka mendorong Sari melewati jendela agar kakaknya selamat, lalu tertinggal di dalam kamar.",
+            text = "\"Raka! Pegang tanganku—jendelanya sudah terbuka!\" Pintu besi ambruk di belakang mereka. Tak ada jalan lain. Raka mendorong kakaknya keluar. Sari sempat meraih tangannya, tapi genggamannya terlepas.",
             portrait = PortraitId.SARI,
             backdrop = PrologueBackdrop.FLASHBACK_MIRROR,
             sfx = "heartbeat",
@@ -27,7 +27,7 @@ object StoryScript {
             timestamp = "TIGA TAHUN KEMUDIAN • 02:14",
             title = "Terbangun Lagi",
             speaker = Speaker.RAKA,
-            text = "Aku tersentak bangun di koridor Penginapan Melati tanpa tahu bagaimana aku sampai di sini. Kepalaku kosong... yang kuingat cuma satu pesan suara dari nomor lama Kak Sari.",
+            text = "Aku terbangun di lantai koridor. Bajuku berdebu, kepala terasa berat. Tidak ada orang. Cuma suara hujan dan jam yang berhenti di 02:14. Kenapa aku ada di sini lagi?",
             portrait = PortraitId.RAKA,
             backdrop = PrologueBackdrop.RAIN_HALL,
             sfx = "phone",
@@ -46,7 +46,7 @@ object StoryScript {
             timestamp = "TUJUANMU",
             title = "Enam Pintu, Satu Malam",
             speaker = Speaker.NARRATOR,
-            text = "Di sekeliling koridor ini ada lima kamar terbuka dan beberapa orang yang terjebak dalam kenangan malam itu. Bicaralah pada mereka, kumpulkan petunjuk, dan temukan kunci menuju Kamar 13.",
+            text = "Ada beberapa pintu yang masih bisa dibuka. Coba periksa satu per satu. Kalau menemukan sesuatu, simpan baik-baik. Pintu nomor 13 masih terkunci.",
             portrait = PortraitId.NONE,
             backdrop = PrologueBackdrop.RAIN_HALL,
             sfx = "door",
@@ -126,7 +126,7 @@ object StoryScript {
             entries.add(
                 JournalEntry(
                     title = "04. Kronologi Menurut Naya",
-                    body = "Naya adalah jurnalis lepas yang menyelidiki kejanggalan laporan kebakaran 2023 setelah menemukan arsip 2016 yang dihapus dari katalog. Ia mengunci diri di penginapan saat mencari bukti, lalu menyadari bahwa tempat itu tidak membiarkannya pergi.",
+                    body = "Naya datang untuk mencari arsip kebakaran. Katanya ada catatan lama yang hilang dari katalog. Sejak masuk, pintu penginapan tak bisa dibuka lagi.",
                 )
             )
         }
@@ -179,6 +179,14 @@ object StoryScript {
                 )
             )
         }
+        if (ItemId.JASMINE_CHARM in items) {
+            entries.add(
+                JournalEntry(
+                    title = "11. Jimat Melati dari Taman",
+                    body = "Kak Sari meninggalkan untaian melati segar di Taman belakang setiap tahun. Jimat ini terasa akrab; mungkin itu sebabnya suara palsu tadi terdengar lebih jauh.",
+                )
+            )
+        }
         if (StoryFlag.ARMAN_ARCHIVE_FOUND in flags) {
             entries.add(
                 JournalEntry(
@@ -192,14 +200,6 @@ object StoryScript {
                 JournalEntry(
                     title = "13. Peringatan dari Sumur",
                     body = "Pantulan Arman menunjuk ke cermin dan meninggalkan pesan: jangan menjawab panggilan yang memakai suara orang yang dicintai. Ini membuktikan ia mencoba memperingatkan orang lain.",
-                )
-            )
-        }
-        if (ItemId.JASMINE_CHARM in items) {
-            entries.add(
-                JournalEntry(
-                    title = "11. Jimat Melati dari Taman",
-                    body = "Kak Sari meninggalkan untaian melati segar di Taman belakang setiap tahun. Jimat ini melindungi ingatanku dari suara palsu di Kamar 13.",
                 )
             )
         }
@@ -282,25 +282,25 @@ object StoryScript {
                 ),
                 DialogueLine(
                     speaker = Speaker.RAKA,
-                    text = "Naya, kepalaku benar-benar bingung. Bisa jelaskan singkat apa yang sebenarnya terjadi di sini?",
+                    text = "Aku nggak ingat banyak. Kamu tahu sesuatu tentang tempat ini?",
                 ),
                 DialogueLine(
                     speaker = Speaker.NAYA,
-                    text = "\"Tentu. Ringkasnya ada tiga fakta penting: Pertama, tanggal 14 Okt 2023 terjadi kebakaran hebat tepat pukul 02:14 di Kamar 13.\"",
+                    text = "\"Tentu. Aku cuma tahu kebakarannya terjadi tengah malam. Jam di sini juga berhenti di 02:14.\"",
                 ),
                 DialogueLine(
                     speaker = Speaker.NAYA,
-                    text = "\"Kedua, laporan kepolisian aslinya tersimpan di Lemari Arsip Kamar 03, tapi terkunci listrik. Kamu butuh Kunci Kuningan (Kamar 02) → Laci Resepsionis (Kamar 01) → Sekring Tua (Kamar 03).\"",
+                    text = "\"Ada laporan yang disimpan di ruang arsip. Tapi listriknya mati, jadi lemari besinya nggak bisa dibuka. Aku belum berhasil masuk.\"",
                 ),
                 DialogueLine(
                     speaker = Speaker.NAYA,
-                    text = "\"Ketiga, kalau kamu ingin tahu mengapa penginapan ini terasa 'hidup', bicaralah dengan pemilik lamanya, Ibu Ratna, di Kamar 05.\"",
+                    text = "\"Kalau soal kejadian sebelum kebakaran, coba tanya Bu Ratna. Dia pemilik tempat ini dulu.\"",
                 ),
             )
             else -> listOf(
                 DialogueLine(
                     speaker = Speaker.NAYA,
-                    text = "\"Urutan singkat supaya tidak bingung: (1) Buku Tamu di Kamar 01 → (2) Kunci Kuningan di Kamar 02 → (3) Sekring di laci Kamar 01 → (4) Listrik & Arsip di Kamar 03 → (5) Ibu Ratna di Kamar 05 & Taman Melati.\"",
+                    text = "\"Aku masih nyari halaman yang hilang. Kalau ketemu, kasih tahu aku, ya.\"",
                 ),
             )
         }
@@ -320,15 +320,15 @@ object StoryScript {
                 ),
                 DialogueLine(
                     speaker = Speaker.RATNA,
-                    text = "\"Pada 2016, seorang tamu bernama Arman ditemukan meninggal di Kamar 13 sambil menggenggam cermin retak. Aku dulu mengira arwahnya mengganggu penginapan. Aku salah: ada sesuatu yang lebih tua memakai cermin itu sebagai jalan untuk meniru orang yang dirindukan.\"",
+                    text = "\"Ada kejadian lain sebelum kebakaran. Ratna lama terdiam. Tahun 2016, tamu bernama Arman meninggal di kamar itu. Dia ditemukan memegang pecahan cermin.\"",
                 ),
                 DialogueLine(
                     speaker = Speaker.RATNA,
-                    text = "\"Entitas itu bukan arwah Arman. Ia mempelajari suara, kebiasaan, dan kenangan orang yang dirindukan korbannya. Arman justru meninggalkan tanda peringatan di balik cermin. Jangan percaya suara hanya karena terdengar akrab.\"",
+                    text = "\"Dulu saya kira Arman yang mengganggu tamu. Belakangan saya sadar, ada sesuatu yang meniru suara orang lain lewat cermin itu. Arman justru berusaha memperingatkan kami.\"",
                 ),
                 DialogueLine(
                     speaker = Speaker.RATNA,
-                    text = "\"Ingatlah dua hal: Kak Sari yang asli tak pernah menyuruhmu melupakan kebenaran. Dan bila kau membawa Pita Merah (Kamar 02), Arsip (Kamar 03), Foto (Kamar 02), serta Jimat Melati (Taman), kutukan itu bisa kau akhiri selamanya.\"",
+                    text = "\"Kalau nanti kamu dengar suara Sari, jangan buru-buru percaya. Dan... kalau menemukan catatan Arman, bacalah. Saya seharusnya tidak menyembunyikannya dulu.\"",
                 ),
             )
             else -> listOf(
@@ -613,7 +613,7 @@ object StoryScript {
                 ),
                 DialogueLine(
                     speaker = Speaker.RAKA,
-                    text = "Sosok bertopeng itu mulai berkeliaran di luar! Ia meniru suara, tetapi tidak selalu mengingat detail kecil. Aku bisa meredupkan Lentera atau sembunyi di lemari saat ia mendekat.",
+                    text = "Ada langkah di luar. Berat... lalu berhenti tepat di depan pintu. Aku harus cari tempat sembunyi.",
                 ),
             )
         } else {
@@ -782,7 +782,7 @@ object StoryScript {
                 ),
                 DialogueLine(
                     speaker = Speaker.RAKA,
-                    text = "Akhirnya... semua potongan ingatanku menyatu. Bukan Kak Sari yang hilang. Akulah yang tidak pernah keluar dari kebakaran itu...",
+                    text = "Jadi Kak Sari berhasil keluar. Aku... tidak.",
                 ),
                 DialogueLine(
                     speaker = Speaker.NOTE,
@@ -877,7 +877,7 @@ object StoryScript {
             ),
             DialogueLine(
                 speaker = Speaker.SARI,
-                text = "\"Raka, kalau kau mendengar kaset ini... terima kasih sudah menyelamatkan hidup Kakak malam itu. Jangan salahkan dirimu lagi, ya.\"",
+                text = "\"Raka... kalau kamu dengar ini, berarti kamu sudah menemukan kamar itu. Kakak selamat karena kamu. Jangan terus menyalahkan diri sendiri, ya.\"",
             ),
         )
 
@@ -909,12 +909,12 @@ object StoryScript {
             ),
             DialogueLine(
                 speaker = Speaker.RAKA,
-                text = "Maaf membuatmu menunggu lama, Kak. Sekarang aku mengerti—aku memang mendorongmu keluar jendela malam itu agar kamu tetap hidup.",
+                text = "Aku ingat sekarang. Aku mendorong Kakak keluar. Aku kira... aku meninggalkan Kakak.",
                 showMirrorArt = true,
             ),
             DialogueLine(
                 speaker = Speaker.SARI,
-                text = "\"Iya. Karena itu, aku datang setiap 14 Oktober untuk berpamitan dengan layak. Kamu sudah bebas sekarang, Raka.\"",
+                text = "\"Kamu nggak meninggalkan Kakak. Kamu menyelamatkan Kakak. Sekarang giliran Kakak yang belajar pulang.\"",
                 showMirrorArt = true,
             ),
         )
@@ -985,7 +985,7 @@ object StoryScript {
         base.add(
             DialogueLine(
                 speaker = Speaker.RAKA,
-                text = "Jarum jam hampir bergeser meninggalkan 02:14. Pilihan mana yang kuambil?",
+                text = "Untuk pertama kalinya, jarum jam bergerak. Aku tahu apa yang harus kulakukan.",
                 showMirrorArt = true,
                 choices = finalChoices,
             )
