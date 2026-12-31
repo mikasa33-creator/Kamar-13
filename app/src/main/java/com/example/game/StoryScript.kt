@@ -177,10 +177,16 @@ object StoryScript {
             entries.add(JournalEntry("11. Foto Tanpa Bayangan", "Di belakang bahu Kak Sari pada foto ulang tahunku, sosok bertopeng berdiri tanpa memiliki bayangan di karpet."))
         }
         if (ItemId.JASMINE_CHARM in items) {
-            entries.add(JournalEntry("12. Jimat Melati & Kirana", "Untaian melati dari Taman. Suara Kirana berbisik lembut: 'Bukan aku yang menyakitimu...'"))
+            entries.add(JournalEntry("12. Jimat Melati", "Untaian melati dari Taman Melati. Wanginya membuat suara palsu dari balik kaca terdengar lebih jauh."))
         }
         if (StoryFlag.RATNA_CONFESSED in flags) {
-            entries.add(JournalEntry("13. Rahasia 2016: Kirana", "Korban 2016 adalah Kirana, putri Ibu Ratna. Cermin itu dibiarkan utuh karena duka, hingga menyatu dengan kebakaran 2023 tepat pukul 02:14."))
+            entries.add(JournalEntry("13. Rahasia 2016: Arman", "Korban 2016 bernama Arman, tamu Kamar 13 yang meninggal sambil memegang cermin retak. Ibu Ratna sempat menutupi catatan itu karena takut nama penginapan hancur—lalu sadar sosok peniru itu bukan Arman."))
+        }
+        if (StoryFlag.ARMAN_ARCHIVE_FOUND in flags) {
+            entries.add(JournalEntry("14. Kliping & Label Nama Arman", "Di dekat peti arsip terselip catatan yang hilang dari buku tamu 2016: nama Arman, Kamar 13, dan laporan pertama bahwa cermin itu berubah pukul 02:14."))
+        }
+        if (StoryFlag.ARMAN_WARNING_FOUND in flags) {
+            entries.add(JournalEntry("15. Peringatan dari Sumur", "Pantulan air sumur tidak mengikuti langit malam. Ada goresan samar di bibir batu: jangan percaya wajah yang memanggil dari dalam kaca."))
         }
         return entries
     }
@@ -347,17 +353,17 @@ object StoryScript {
             StoryFlag.RATNA_CONFESSED in flags -> listOf(
                 DialogueLine(
                     speaker = Speaker.DARMO,
-                    text = "\"Jadi Ibu Ratna akhirnya mengaku tentang Kirana... Sejak 2016 aku juga bersalah karena tak berani mengunci Kamar 13.\"",
+                    text = "\"Akhirnya Ibu Ratna berani menyebut nama Arman lagi... sejak 2016 aku juga cuma diam, padahal aku tahu kamar itu nggak seharusnya dibuka lagi.\"",
                 ),
                 DialogueLine(
                     speaker = Speaker.DARMO,
-                    text = "\"Kalau sudah siap membawa keempat benda itu, buka Kamar 13 (2-9-4). Dan ingat: periksa bayangannya!\"",
+                    text = "\"Kalau kamu sudah bawa semuanya dan tetap mau masuk Kamar 13... lihat dulu lantainya. Pastikan siapa pun di dalam sana punya bayangan.\"",
                 ),
             )
             StoryFlag.MEDICAL_READ in flags -> listOf(
                 DialogueLine(
                     speaker = Speaker.DARMO,
-                    text = "\"Kamu sudah membaca laporannya... Temui Ibu Ratna di Taman Melati (belakang Kamar 03). Hanya dia yang tahu kejadian 2016.\"",
+                    text = "\"Sudah baca, ya... Aku nggak sanggup jelasin sisanya. Cari Ibu Ratna di belakang sana, cuma dia yang pegang cerita 2016.\"",
                 ),
             )
             StoryFlag.MET_DARMO !in flags -> listOf(
@@ -369,32 +375,32 @@ object StoryScript {
                 ),
                 DialogueLine(
                     speaker = Speaker.RAKA,
-                    text = "Bapak kenal saya? Penginapan ini sudah lama tutup?",
+                    text = "Bapak kenal saya? Penginapan ini memang sudah lama tutup?",
                 ),
                 DialogueLine(
                     speaker = Speaker.DARMO,
-                    text = "\"Sudah lama nggak menerima tamu... Jangan buka Buku Tamu di meja itu.\"",
+                    text = "\"Sudah lama nggak menerima tamu. Jangan buka buku tamu itu lama-lama.\"",
                 ),
                 DialogueLine(
                     speaker = Speaker.DARMO,
-                    text = "\"Kalau nanti kamu bertemu seseorang yang wajahnya mirip orang yang kamu kenal... pastikan dia punya bayangan.\"",
+                    text = "\"Kalau nanti ada orang yang wajahnya mirip seseorang yang kamu kenal... lihat ke lantai. Pastikan dia punya bayangan.\"",
                     sfx = "twist",
                 ),
                 DialogueLine(
                     speaker = Speaker.NARRATOR,
-                    text = "Tok... tok... tok! Suara ketukan terdengar dari dalam meja resepsionis.",
+                    text = "Tok... tok... tok! Ketukan pelan terdengar dari dalam meja resepsionis.",
                     sfx = "locked",
                     triggerShake = true,
                 ),
                 DialogueLine(
                     speaker = Speaker.DARMO,
-                    text = "(Berbisik) \"Dia sudah tahu kamu bangun. Periksa Buku Tamu, lalu temui jurnalis bernama Naya di Perpustakaan (Kamar 04).\"",
+                    text = "(Berbisik) \"Dia sudah dengar kita bicara. Kalau mau tahu soal malam itu, temui Naya. Dia masih ngubek catatan lama di perpustakaan.\"",
                 ),
             )
             else -> listOf(
                 DialogueLine(
                     speaker = Speaker.DARMO,
-                    text = "\"Cek Buku Tamu di meja, lalu cepat temui Naya di Perpustakaan (Kamar 04, bawah kanan).\"",
+                    text = "\"Jangan kelamaan di meja ini. Cari Naya di perpustakaan, biar kamu nggak nebak-nebak sendirian.\"",
                 ),
             )
         }
@@ -411,7 +417,7 @@ object StoryScript {
             ),
             DialogueLine(
                 speaker = Speaker.DARMO,
-                text = "\"Jangan buka terlalu lama! Cepat cari Naya di Kamar 04—dia punya catatan kebakaran itu.\"",
+                text = "\"Tutup bukunya... Jangan terlalu lama menatap nama sendiri di situ. Naya pegang berkas kebakaran itu.\"",
             ),
         )
         "rec_phone" -> if (StoryFlag.PHONE_ANSWERED !in flags) {
@@ -526,42 +532,44 @@ object StoryScript {
             StoryFlag.RATNA_CONFESSED in flags -> listOf(
                 DialogueLine(
                     speaker = Speaker.NAYA,
-                    text = "\"Sekarang semuanya nyambung: duka 2016 Kirana dan kebakaran 2023 bertemu di pukul 02:14. Aku ikut berjaga di balik pintumu saat kamu masuk Kamar 13!\"",
+                    text = "\"Berarti semuanya nyambung. Nama Arman hilang dari arsip 2016, lalu tujuh tahun kemudian kebakaran itu berhenti di angka yang sama: 02:14. Aku tunggu di luar kalau kamu masuk ke sana.\"",
                 ),
             )
             StoryFlag.MEDICAL_READ in flags -> listOf(
                 DialogueLine(
                     speaker = Speaker.NAYA,
-                    text = "\"Kamu dengar suara tadi? Dia meniru Sari... Cepat temui Ibu Ratna di Taman Melati lewat pintu kanan ini!\"",
+                    text = "\"Kamu dengar suara tadi? Dia pakai suara Sari. Jangan percaya—temui Ibu Ratna di taman belakang sebelum malam makin aneh.\"",
                 ),
             )
             StoryFlag.ARCHIVE_VISITED !in flags -> listOf(
                 DialogueLine(
                     speaker = Speaker.NAYA,
-                    text = "\"Kamu mengikuti suara itu? Tempat ini memang suka memakai suara orang yang kita kenal.\"",
+                    text = "\"Untung kamu nggak ikut suara tadi. Tempat ini hobi memakai suara orang yang paling kita percaya.\"",
                     onShowFlag = StoryFlag.ARCHIVE_VISITED,
                     sfx = "chime",
                 ),
                 DialogueLine(
                     speaker = Speaker.NAYA,
-                    text = "\"Aku sudah menemukan kliping 2016 di dekat peti situ—tapi Laporan 2023 terkunci di Lemari Arsip. Kita butuh Kunci Kuningan (Kamar 02) → Laci (01) → Sekring Tua (di sini)!\"",
+                    text = "\"Kliping 2016-nya ketemu di dekat peti sana, tapi laporan 2023 masih terkunci listrik. Kayaknya kita harus cari cara nyalain kotak sekringnya dulu.\"",
                 ),
             )
             else -> listOf(
                 DialogueLine(
                     speaker = Speaker.NAYA,
-                    text = "\"Urutannya: Kunci Kuningan (Kamar 02) → Laci '01' (Kamar 01) → Pasang Sekring di sini → Buka Arsip 2023.\"",
+                    text = "\"Kalau listrik ruang ini hidup lagi, kunci magnetik lemari arsip pasti lepas. Cek catatanmu kalau butuh petunjuk lokasi.\"",
                 ),
             )
         }
         "sto_clipping" -> listOf(
             DialogueLine(
                 speaker = Speaker.NOTE,
-                text = "Koran 2016: TAMU DITEMUKAN MENINGGAL DI KAMAR 13 — Korban meninggal sambil memegang cermin retak.",
+                text = "Kliping 2016 & halaman buku tamu yang robek — Nama: Arman, Kamar 13. Ditemukan meninggal sambil memegang cermin retak. Catatan pinggir: \"pukul 02:14, bayangan di kaca terlambat bergerak.\"",
+                onShowFlag = StoryFlag.ARMAN_ARCHIVE_FOUND,
+                sfx = "pickup",
             ),
             DialogueLine(
                 speaker = Speaker.NAYA,
-                text = "\"Ini yang membuatku datang menyelidiki. Ada sesuatu yang jauh lebih tua sebelum kebakaran 2023.\"",
+                text = "\"Ini alasan aku datang. Nama Arman sengaja dipotong dari arsip publik. Ada sesuatu yang lebih tua di balik cermin itu daripada kebakaran 2023.\"",
             ),
         )
         "sto_fusebox" -> when {
@@ -679,66 +687,62 @@ object StoryScript {
             currentRoom == RoomId.GARDEN && StoryFlag.MET_RATNA_GARDEN !in flags -> listOf(
                 DialogueLine(
                     speaker = Speaker.RATNA,
-                    text = "\"Kamu akhirnya datang juga. Sulit melupakan seseorang yang pernah meninggal di depan mata.\"",
+                    text = "\"Kamu masih berdiri di sini juga... Sulit memang menerima sesuatu yang terjadi terlalu cepat.\"",
                     chapterTitle = "BAB 3 — Orang yang Masih Mengingat",
                     sfx = "chime",
                 ),
                 DialogueLine(
                     speaker = Speaker.RATNA,
-                    text = "\"Sejak 2016 ada sesuatu yang lebih buruk daripada arwah orang mati: sesuatu yang belajar menjadi seperti mereka.\"",
+                    text = "\"Sejak 2016 aku mengira ini cuma amarah orang mati. Ternyata ada sesuatu yang lebih buruk—sesuatu yang belajar meniru suara orang yang kita rindukan.\"",
                 ),
                 DialogueLine(
                     speaker = Speaker.RATNA,
-                    text = "\"Kumpulkan 4 benda untuk membuka Kamar 13: Pita Merah Sari, Foto Keluarga, Laporan Kebakaran, dan Jimat Melati.\"",
-                ),
-                DialogueLine(
-                    speaker = Speaker.RATNA,
-                    text = "\"Jangan anggap semua suara adalah musuh. Mungkin ada seseorang yang benar-benar mencoba menyelamatkanmu.\"",
+                    text = "\"Kalau kamu mau membuka pintu itu tanpa ikut tertipu, jangan datang dengan tangan kosong. Bawa benda yang memang nyata.\"",
                 ),
                 DialogueLine(
                     speaker = Speaker.NOTE,
-                    text = "Bunga melati bergerak tanpa angin! Suara anak kecil: \"Ibu... kenapa Ibu membiarkan dia pulang? Ibu juga tahu apa yang terjadi tahun 2016...\"",
+                    text = "Ranting melati bergetar meski tak ada angin. Terdengar suara serak yang jauh: \"Jangan percaya... kaca itu bukan aku... 2016...\"",
                     sfx = "twist",
                     triggerShake = true,
                 ),
                 DialogueLine(
                     speaker = Speaker.RATNA,
-                    text = "(Wajah memucat) \"Jangan dengarkan. Pergi cari Pita Merah di Kamar Sari (02). Aku akan menunggumu di Paviliun Doa (Kamar 05).\"",
+                    text = "(Wajah menegang) \"...Bukan suaranya. Aku tunggu di Paviliun Doa. Hati-hati kalau ada yang memanggil namamu dari dekat cermin.\"",
                     onShowFlag = StoryFlag.MET_RATNA_GARDEN,
                 ),
             )
             StoryFlag.RATNA_CONFESSED !in flags -> listOf(
                 DialogueLine(
                     speaker = Speaker.RATNA,
-                    text = "\"Sudah waktunya aku jujur, Nak... Anak kecil yang memanggilku di taman tadi adalah Kirana, putriku sendiri.\"",
+                    text = "\"Dulu aku menutupi kematian tamu tahun 2016 itu... namanya Arman. Aku takut nama baik Penginapan Melati hancur.\"",
                     chapterTitle = "BAB 4 — Benda-Benda yang Tertinggal",
                     onShowFlag = StoryFlag.MET_RATNA,
                     sfx = "chime",
                 ),
                 DialogueLine(
                     speaker = Speaker.RATNA,
-                    text = "\"Pada 2016 ia meninggal di Kamar 13 sambil memeluk cermin retak itu. Karena aku tak sanggup melepasnya, cermin itu kubiarkan tetap utuh.\"",
+                    text = "\"Dia ditemukan di Kamar 13 sambil memeluk cermin retak. Awalnya aku pikir arwahnya yang mengganggu tempat ini... sampai aku sadar dia justru menulis peringatan.\"",
                 ),
                 DialogueLine(
                     speaker = Speaker.RATNA,
-                    text = "\"Dukaku memberi makan entitas di balik kaca—hingga akhirnya menyatu dengan kebakaran 2023 tepat pukul 02:14.\"",
+                    text = "\"Yang memakai suaramu dan kakakmu bukan Arman. Cermin itu cuma celahnya—sejak 2016 sampai api berhenti pukul 02:14.\"",
                 ),
                 DialogueLine(
                     speaker = Speaker.RATNA,
-                    text = "\"Pita Merah, Foto Keluarga, Laporan, dan Jimat Melati siap melindungimu. Di Kamar 13 nanti... pastikan ia punya bayangan!\"",
+                    text = "\"Genggam bukti yang nggak bisa diubahnya. Dan kalau nanti kamu melihat sosok yang dikenal... periksa bayangannya di lantai.\"",
                     onShowFlag = StoryFlag.RATNA_CONFESSED,
                 ),
             )
             hasAllFourEvidence(items) -> listOf(
                 DialogueLine(
                     speaker = Speaker.RATNA,
-                    text = "\"Keempat benda itu sudah lengkap di tanganmu. Buka gembok Kamar 13 dengan kode 2-9-4... dan sampaikan maafku pada Kirana.\"",
+                    text = "\"Keempat benda itu sudah bersamamu. Jangan dengarkan janji manis dari balik kaca... dan kalau kamu menemukan peringatan Arman, jangan lupakan namanya.\"",
                 ),
             )
             else -> listOf(
                 DialogueLine(
                     speaker = Speaker.RATNA,
-                    text = "\"Pastikan Pita Merah (02), Foto (02), Laporan (03), dan Jimat Melati (Taman) lengkap sebelum masuk Kamar 13.\"",
+                    text = "\"Masih ada benda yang tertinggal. Sosok di balik cermin itu paling kuat saat kita cuma mengandalkan rindu.\"",
                 ),
             )
         }
@@ -755,9 +759,15 @@ object StoryScript {
         "gar_well" -> listOf(
             DialogueLine(
                 speaker = Speaker.WHISPER,
-                text = "Pantulan air sumur memperlihatkan cermin retak yang menenggelamkan cahaya bulan.",
+                text = "Pantulan air sumur tidak memantulkan langit. Sesaat terlihat wajah asing menempel di balik air—lalu muncul goresan samar di bibir batu: \"A. 2016 — JANGAN JAWAB CERMIN.\"",
                 sfx = "splash",
                 onShowFlag = StoryFlag.WELL_CHECKED,
+            ),
+            DialogueLine(
+                speaker = Speaker.NOTE,
+                text = "Terselip label kunci berkarat di sela lumut sumur: ARMAN — 13. Dia bukan memburu tamu baru... dia berusaha memperingatkan.",
+                onShowFlag = StoryFlag.ARMAN_WARNING_FOUND,
+                sfx = "pickup",
             ),
         )
         "gar_bush" -> listOf(
@@ -777,14 +787,14 @@ object StoryScript {
             listOf(
                 DialogueLine(
                     speaker = Speaker.NARRATOR,
-                    text = "Kamu menemukan Jimat Melati yang hangat di bawah hujan!",
+                    text = "Kamu menemukan Jimat Melati yang masih hangat di tengah hujan dingin.",
                     grantItem = ItemId.JASMINE_CHARM,
                     onShowFlag = StoryFlag.JASMINE_CHARM_TAKEN,
                     sfx = "pickup",
                 ),
                 DialogueLine(
                     speaker = Speaker.NOTE,
-                    text = "Suara lembut Kirana: \"Bukan aku yang menyakitimu... Entitas di balik cermin hanya memakai suaraku agar Ibu terus bersedih.\"",
+                    text = "Aroma melati itu terasa seperti rumah. Suara samar di angin berhenti meniru Kak Sari: \"Bukan kami yang memanggilmu pulang ke kaca itu.\"",
                 ),
             )
         } else {
@@ -812,7 +822,7 @@ object StoryScript {
         "cha_plaque" -> listOf(
             DialogueLine(
                 speaker = Speaker.NOTE,
-                text = "\"Untuk Raka (19), yang memilih mendorong kakaknya keluar dari api, 14 Oktober 2023. Dan untuk Kirana (2016), semoga pulang dalam damai.\"",
+                text = "\"Untuk Raka (19), yang memilih mendorong kakaknya keluar dari api, 14 Oktober 2023. Dan untuk Arman (2016), tamu yang namanya sempat dihapus.\"",
             ),
         )
 
@@ -865,7 +875,7 @@ object StoryScript {
             listOf(
                 DialogueLine(
                     speaker = Speaker.NOTE,
-                    text = "Bisikan lembut Kirana dari kaca: \"Lihat di belakang bingkainya... ini milik kakakmu.\"",
+                    text = "Catatan perawatan tua terselip di balik bingkai kaca: \"Retak sejak 2016, jangan hadapkan ke lorong — A.\" Di belakangnya tergantung pita milik Sari.",
                     showMirrorArt = true,
                     sfx = "chime",
                 ),
@@ -899,7 +909,7 @@ object StoryScript {
         "r13_mirror" -> listOf(
             DialogueLine(
                 speaker = Speaker.NARRATOR,
-                text = "Cermin oval retak 2016 memantulkan api 2023 tepat di pukul 02:14. Di sudutnya ada bayangan Kirana yang tersenyum samar.",
+                text = "Cermin oval retak itu memantulkan kamar yang terasa selangkah terlambat. Di sudut kaca tampak bayangan seorang pria asing menunjuk ke lantai—ke arah yang tak punya bayangan.",
                 showMirrorArt = true,
             ),
         )
@@ -911,16 +921,17 @@ object StoryScript {
                 sfx = "phone",
             ),
         )
-        "r13_sari" -> buildFinaleDialogue(items)
+        "r13_sari" -> buildFinaleDialogue(flags, items)
         else -> emptyList()
     }
 
-    private fun buildFinaleDialogue(items: Set<ItemId>): List<DialogueLine> {
+    private fun buildFinaleDialogue(flags: Set<StoryFlag>, items: Set<ItemId>): List<DialogueLine> {
         val hasAllFour = hasAllFourEvidence(items)
+        val hasArmanTruth = StoryFlag.ARMAN_ARCHIVE_FOUND in flags && StoryFlag.ARMAN_WARNING_FOUND in flags
         val lines = mutableListOf(
             DialogueLine(
                 speaker = Speaker.SARI,
-                text = "\"Raka... akhirnya kau mengingat segalanya. Tiga tahun aku berdoa agar kamu lepas dari suara palsu di kamar ini.\"",
+                text = "\"Raka... akhirnya kamu mengingat malam itu. Tiga tahun aku datang cuma supaya kamu tahu aku selamat.\"",
                 chapterTitle = "BAB 5 — Cermin Retak & Pengorbanan",
                 showMirrorArt = true,
                 onShowFlag = StoryFlag.CHAPTER_5_SHOWN,
@@ -928,12 +939,12 @@ object StoryScript {
             ),
             DialogueLine(
                 speaker = Speaker.RAKA,
-                text = "Kakak... lihat ke lantai. Kamu punya bayangan di bawah cahaya lentera.",
+                text = "Kak... lihat ke lantai. Bayangan Kakak masih ada di situ.",
                 showMirrorArt = true,
             ),
             DialogueLine(
                 speaker = Speaker.WHISPER,
-                text = "Krek!! Dari cermin retak merayap sosok bertopeng tanpa bayangan: \"Jangan pergi, Raka! Tinggallah di sini bersamaku!\"",
+                text = "Krek. Dari celah cermin merayap sosok bertopeng tanpa bayangan. \"Jangan pergi, Raka. Tinggal di sini saja bersamaku.\"",
                 glitch = true,
                 showMirrorArt = true,
                 sfx = "twist",
@@ -942,7 +953,7 @@ object StoryScript {
             ),
             DialogueLine(
                 speaker = Speaker.NOTE,
-                text = "Suara Kirana dari balik kaca: \"Sekarang giliranku membantu Ibu dan kamu, Kakak! Lawan dia dengan kenangan yang nyata!\"",
+                text = "Di kaca yang bergetar muncul pantulan asing yang tidak ikut berteriak—sosok pria 2016 itu menunjuk pada benda nyata di genggaman Raka.",
                 showMirrorArt = true,
             ),
         )
@@ -950,38 +961,53 @@ object StoryScript {
             lines.add(
                 DialogueLine(
                     speaker = Speaker.RAKA,
-                    text = "Pita Merah, Foto Ulang Tahun, Laporan 2023, dan Jimat Melati bersinar hangat di tanganku! Aku tidak tertipu lagi!",
+                    text = "Pita Merah, Foto Ulang Tahun, Laporan 2023, dan Jimat Melati semuanya nyata. Suara itu tidak bisa memalsukan satu pun dari mereka.",
                     showMirrorArt = true,
                     sfx = "pickup",
+                )
+            )
+        }
+        val choices = mutableListOf(
+            DialogueChoice(
+                label = "Ikuti suara dari cermin (Loop Ending)",
+                nextAction = DialogueAction.TriggerEnding(EndingType.LOOP),
+            ),
+            DialogueChoice(
+                label = "Berpamitan pada Kak Sari (Good Ending)",
+                nextAction = DialogueAction.TriggerEnding(EndingType.LET_GO),
+            ),
+            DialogueChoice(
+                label = "Hancurkan tipuan cermin 2016–2023 (True Ending)",
+                requiresItems = setOf(
+                    ItemId.RED_RIBBON,
+                    ItemId.FAMILY_PHOTO,
+                    ItemId.MEDICAL_FILE,
+                    ItemId.JASMINE_CHARM,
+                ),
+                lockedHint = "Butuh 4 benda bukti: Pita Merah, Foto, Laporan & Jimat Melati",
+                nextAction = DialogueAction.TriggerEnding(EndingType.TRUE_TRUTH),
+            ),
+        )
+        if (hasAllFour && hasArmanTruth) {
+            choices.add(
+                DialogueChoice(
+                    label = "Panggil nama Arman & lepaskan Tamu Terakhir (Secret Ending)",
+                    requiresItems = setOf(
+                        ItemId.RED_RIBBON,
+                        ItemId.FAMILY_PHOTO,
+                        ItemId.MEDICAL_FILE,
+                        ItemId.JASMINE_CHARM,
+                    ),
+                    nextAction = DialogueAction.TriggerEnding(EndingType.SECRET),
                 )
             )
         }
         lines.add(
             DialogueLine(
                 speaker = Speaker.RAKA,
-                text = "Jarum jam mulai bergetar meninggalkan 02:14. Pilihan mana yang kuambil?",
+                text = "Jarum jam mulai bergetar meninggalkan 02:14. Apa yang harus kulakukan?",
                 showMirrorArt = true,
-                choices = listOf(
-                    DialogueChoice(
-                        label = "Ikuti suara dari cermin (Loop Ending)",
-                        nextAction = DialogueAction.TriggerEnding(EndingType.LOOP),
-                    ),
-                    DialogueChoice(
-                        label = "Berpamitan pada Kak Sari (Good Ending)",
-                        nextAction = DialogueAction.TriggerEnding(EndingType.LET_GO),
-                    ),
-                    DialogueChoice(
-                        label = "Hancurkan kutukan 2016–2023! (True Ending)",
-                        requiresItems = setOf(
-                            ItemId.RED_RIBBON,
-                            ItemId.FAMILY_PHOTO,
-                            ItemId.MEDICAL_FILE,
-                            ItemId.JASMINE_CHARM,
-                        ),
-                        lockedHint = "Butuh 4 benda bukti: Pita Merah, Foto, Laporan & Jimat Melati",
-                        nextAction = DialogueAction.TriggerEnding(EndingType.TRUE_TRUTH),
-                    ),
-                ),
+                choices = choices,
             )
         )
         return lines

@@ -31,6 +31,12 @@ internal data class WorldTextures(
     val wall: ImageBitmap,
     val stone: ImageBitmap,
     val spriteRaka: ImageBitmap,
+    val spriteRakaFront1: ImageBitmap,
+    val spriteRakaFront2: ImageBitmap,
+    val spriteRakaSide1: ImageBitmap,
+    val spriteRakaSide2: ImageBitmap,
+    val spriteRakaBack1: ImageBitmap,
+    val spriteRakaBack2: ImageBitmap,
     val spriteSari: ImageBitmap,
     val spriteShadow: ImageBitmap,
     val spriteDarmo: ImageBitmap,
@@ -39,8 +45,9 @@ internal data class WorldTextures(
 )
 
 /**
- * Draws a hand-painted transparent chibi anime sprite anchored at its feet with
- * soft contact shadow, subtle idle breathing / walk tilt, and optional horizontal flip.
+ * Draws a hand-painted transparent chibi anime sprite as one seamless artwork
+ * (no visible cut seams) with smooth elastic breathing, stride squash/stretch,
+ * directional flip, lean, and dynamic contact shadow.
  */
 internal fun DrawScope.drawCharacterBitmap(
     bitmap: ImageBitmap,
@@ -53,17 +60,34 @@ internal fun DrawScope.drawCharacterBitmap(
     auraColor: Color? = null,
     auraRadius: Float = targetH * 0.55f,
     drawFloorShadow: Boolean = true,
+    isMoving: Boolean = false,
+    walkPhase: Float = 0f,
+    idleTime: Float = 0f,
+    isFloating: Boolean = false,
 ) {
-    val aspect = bitmap.width.toFloat() / bitmap.height.toFloat().coerceAtLeast(1f)
-    val drawH = targetH.coerceAtLeast(16f)
-    val drawW = (drawH * aspect).coerceAtLeast(12f)
+    val bw = bitmap.width
+    val bh = bitmap.height
+    val aspect = bw.toFloat() / bh.toFloat().coerceAtLeast(1f)
+    val baseH = targetH.coerceAtLeast(16f)
+    val baseW = (baseH * aspect).coerceAtLeast(12f)
 
-    // Soft ambient aura halo
-    if (auraColor != null && alpha > 0.02f) {
+    val stride = if (isMoving) sin(walkPhase) else 0f
+    val doubleStep = if (isMoving) kotlin.math.abs(sin(walkPhase)) else 0f
+    val idleBreath = sin(idleTime * 2.15f)
+
+    // Subtle elastic squash & stretch anchored at feet for snappy RPG Maker feel
+    val squashY = if (isMoving) (1f + (doubleStep - 0.45f) * 0.06f) else (1f + idleBreath * 0.022f)
+    val squashX = if (isMoving) (1f - (doubleStep - 0.45f) * 0.045f) else (1f - idleBreath * 0.012f)
+    val drawH = baseH * squashY
+    val drawW = baseW * squashX
+    val safeAlpha = alpha.coerceIn(0f, 1f)
+
+    // Ambient aura halo
+    if (auraColor != null && safeAlpha > 0.02f) {
         val rad = auraRadius.coerceAtLeast(10f)
         drawCircle(
             brush = Brush.radialGradient(
-                colors = listOf(auraColor.copy(alpha = auraColor.alpha * alpha), Color.Transparent),
+                colors = listOf(auraColor.copy(alpha = auraColor.alpha * safeAlpha), Color.Transparent),
                 center = Offset(cx, footY - drawH * 0.42f),
                 radius = rad,
             ),
@@ -72,41 +96,159 @@ internal fun DrawScope.drawCharacterBitmap(
         )
     }
 
-    // Elliptical contact shadow beneath feet (omitted for the shadowless mimic entity!)
+    // Dynamic elliptical contact shadow (expands/contracts with step lift)
     if (drawFloorShadow) {
-        val shRad = (drawW * 0.46f).coerceAtLeast(8f)
+        val shadowScale = if (isMoving) 1f - doubleStep * 0.14f else if (isFloating) 0.90f - idleBreath * 0.08f else 1f
+        val sw = (baseH * 0.60f) * shadowScale
+        val sh = drawH * 0.17f * shadowScale
+        val shRad = (sw * 0.65f).coerceAtLeast(8f)
         drawOval(
             brush = Brush.radialGradient(
-                colors = listOf(Color(0xB808040C).copy(alpha = 0.72f * alpha), Color.Transparent),
-                center = Offset(cx, footY - drawH * 0.03f),
+                colors = listOf(Color(0xB808040C).copy(alpha = 0.74f * safeAlpha), Color.Transparent),
+                center = Offset(cx + stride * baseH * 0.03f, footY - drawH * 0.03f),
                 radius = shRad,
             ),
-            topLeft = Offset(cx - drawW * 0.36f, footY - drawH * 0.12f),
-            size = Size(drawW * 0.72f, drawH * 0.18f),
+            topLeft = Offset(cx - sw * 0.5f + stride * baseH * 0.03f, footY - drawH * 0.09f),
+            size = Size(sw, sh),
         )
     }
 
     val canvas = drawContext.canvas
+    val lean = if (isMoving) tiltDeg + sin(walkPhase) * 2.2f else tiltDeg + sin(idleTime * 1.15f) * (if (isFloating) 2.2f else 1.1f)
     canvas.save()
     canvas.translate(cx, footY)
-    if (tiltDeg != 0f) {
-        // Rotate gently around feet using Compose DrawScope transform matrix
-        val m = androidx.compose.ui.graphics.Matrix()
-        m.rotateZ(tiltDeg)
-        if (flipX) m.scale(-1f, 1f, 1f)
-        canvas.concat(m)
-    } else if (flipX) {
+    if (flipX) {
         canvas.scale(-1f, 1f)
+    }
+    if (lean != 0f) {
+        val m = androidx.compose.ui.graphics.Matrix()
+        m.rotateZ(lean)
+        canvas.concat(m)
     }
     drawImage(
         image = bitmap,
         srcOffset = IntOffset.Zero,
-        srcSize = IntSize(bitmap.width, bitmap.height),
+        srcSize = IntSize(bw, bh),
         dstOffset = IntOffset((-drawW * 0.5f).toInt(), (-drawH).toInt()),
         dstSize = IntSize(drawW.toInt().coerceAtLeast(1), drawH.toInt().coerceAtLeast(1)),
-        alpha = alpha.coerceIn(0f, 1f),
+        alpha = safeAlpha,
         filterQuality = FilterQuality.Medium,
     )
+    canvas.restore()
+}
+
+/**
+ * Selects the exact hand-drawn directional animation frame for Raka based on
+ * facing direction and walk phase, returning the frame bitmap and whether to flip horizontally.
+ */
+internal fun selectRakaFrame(
+    textures: WorldTextures,
+    dir: Direction,
+    isMoving: Boolean,
+    walkPhase: Float,
+): Pair<ImageBitmap, Boolean> {
+    val cycleIdx = (((walkPhase / 1.5707964f).toInt()) % 4 + 4) % 4
+    return when (dir) {
+        Direction.DOWN -> {
+            if (!isMoving) {
+                textures.spriteRaka to false
+            } else {
+                val frame = when (cycleIdx) {
+                    0 -> textures.spriteRakaFront1
+                    2 -> textures.spriteRakaFront2
+                    else -> textures.spriteRaka
+                }
+                frame to false
+            }
+        }
+        Direction.UP -> {
+            if (!isMoving) {
+                textures.spriteRakaBack1 to false
+            } else {
+                val frame = if (cycleIdx == 0 || cycleIdx == 1) textures.spriteRakaBack1 else textures.spriteRakaBack2
+                frame to false
+            }
+        }
+        Direction.RIGHT -> {
+            if (!isMoving) {
+                textures.spriteRakaSide2 to false
+            } else {
+                val frame = if (cycleIdx == 0 || cycleIdx == 2) textures.spriteRakaSide1 else textures.spriteRakaSide2
+                frame to false
+            }
+        }
+        Direction.LEFT -> {
+            if (!isMoving) {
+                textures.spriteRakaSide2 to true
+            } else {
+                val frame = if (cycleIdx == 0 || cycleIdx == 2) textures.spriteRakaSide1 else textures.spriteRakaSide2
+                frame to true
+            }
+        }
+    }
+}
+
+/**
+ * Draws the terrifying twin-entity ghost as 5 undulating horizontal veil slices
+ * so its shroud ripples organically while keeping the exact generated artwork intact
+ * and omitting any floor shadow (per Pak Darmo's rule).
+ */
+internal fun DrawScope.drawGhostSegmentedBitmap(
+    bitmap: ImageBitmap,
+    cx: Float,
+    footY: Float,
+    targetH: Float,
+    alpha: Float,
+    glitchPhase: Float,
+    chasing: Boolean,
+    auraColor: Color,
+    auraRadius: Float,
+) {
+    val bw = bitmap.width
+    val bh = bitmap.height
+    val aspect = bw.toFloat() / bh.toFloat().coerceAtLeast(1f)
+    val drawH = targetH.coerceAtLeast(24f)
+    val drawW = (drawH * aspect).coerceAtLeast(18f)
+    val safeAlpha = alpha.coerceIn(0f, 1f)
+
+    if (safeAlpha > 0.02f) {
+        val rad = auraRadius.coerceAtLeast(12f)
+        drawCircle(
+            brush = Brush.radialGradient(
+                colors = listOf(auraColor.copy(alpha = auraColor.alpha * safeAlpha), Color.Transparent),
+                center = Offset(cx, footY - drawH * 0.45f),
+                radius = rad,
+            ),
+            radius = rad,
+            center = Offset(cx, footY - drawH * 0.45f),
+        )
+    }
+
+    val bands = 5
+    val bandSrcH = bh.toFloat() / bands
+    val bandDstH = drawH / bands
+    val overlapPx = 2f
+    val canvas = drawContext.canvas
+    canvas.save()
+    canvas.translate(cx, footY)
+    for (i in 0 until bands) {
+        val t = i.toFloat() / (bands - 1).coerceAtLeast(1) // 0=top (head), 1=bottom (hem)
+        val waveAmp = (drawW * (0.018f + t * 0.095f)) * (if (chasing) 1.45f else 1.0f)
+        val waveX = sin(glitchPhase * (2.6f + t * 0.9f) - i * 0.85f) * waveAmp
+        val glitchSnap = if (chasing && i % 2 == 1) sin(glitchPhase * 19.0f + i * 3.1f) * drawW * 0.055f else 0f
+        val sy0 = (i * bandSrcH).toInt().coerceIn(0, bh - 1)
+        val sy1 = (((i + 1) * bandSrcH).toInt() + 2).coerceIn(sy0 + 1, bh)
+        val dy0 = -drawH + i * bandDstH
+        drawImage(
+            image = bitmap,
+            srcOffset = IntOffset(0, sy0),
+            srcSize = IntSize(bw, (sy1 - sy0).coerceAtLeast(1)),
+            dstOffset = IntOffset((-drawW * 0.5f + waveX + glitchSnap).toInt(), dy0.toInt()),
+            dstSize = IntSize(drawW.toInt().coerceAtLeast(1), (bandDstH + overlapPx).toInt().coerceAtLeast(1)),
+            alpha = safeAlpha,
+            filterQuality = FilterQuality.Medium,
+        )
+    }
     canvas.restore()
 }
 
@@ -820,6 +962,8 @@ internal fun DrawScope.drawPaintedTile(
                     targetH = s * 1.38f,
                     auraColor = Color(0x52F09CB8),
                     auraRadius = s * 0.88f,
+                    idleTime = time,
+                    isFloating = true,
                 )
             }
         }
@@ -902,6 +1046,7 @@ internal fun DrawScope.drawPaintedTile(
                 targetH = s * 1.34f + breathe,
                 auraColor = LanternAmber.copy(alpha = 0.28f),
                 auraRadius = s * 0.82f,
+                idleTime = time,
             )
             if (StoryFlag.MET_DARMO !in flags) {
                 drawQuestDot(px + s * 0.5f, py - s * 0.62f, s, time)
@@ -921,6 +1066,7 @@ internal fun DrawScope.drawPaintedTile(
                     targetH = s * 1.34f + breathe,
                     auraColor = Color(0x407FD9B8),
                     auraRadius = s * 0.82f,
+                    idleTime = time + 1.1f,
                 )
                 if ((room.id == RoomId.LIBRARY && StoryFlag.MET_NAYA !in flags) ||
                     (room.id == RoomId.STORAGE && StoryFlag.ARCHIVE_VISITED !in flags)
@@ -943,6 +1089,7 @@ internal fun DrawScope.drawPaintedTile(
                     targetH = s * 1.34f + breathe,
                     auraColor = Color(0x4AD0A8E8),
                     auraRadius = s * 0.86f,
+                    idleTime = time + 2.2f,
                 )
                 if ((room.id == RoomId.GARDEN && StoryFlag.MET_RATNA_GARDEN !in flags) ||
                     (room.id == RoomId.CHAPEL && StoryFlag.RATNA_CONFESSED !in flags)

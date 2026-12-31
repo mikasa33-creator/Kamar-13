@@ -578,7 +578,7 @@ class HorrorViewModel(application: Application) : AndroidViewModel(application) 
                 itemToast = null,
                 hasSavedGame = false,
                 unlockedEndings = state.unlockedEndings + ending.id,
-                clockDisplay = if (ending == EndingType.TRUE_TRUTH) "02:15" else "02:14",
+                clockDisplay = if (ending == EndingType.TRUE_TRUTH || ending == EndingType.SECRET) "02:15" else "02:14",
             )
         }
     }

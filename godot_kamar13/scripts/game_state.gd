@@ -236,9 +236,13 @@ func get_journal_entries() -> Array:
 	if has_item("FAMILY_PHOTO"):
 		out.append({"title": "11. Foto Tanpa Bayangan", "body": "Di belakang bahu Kak Sari pada foto ulang tahunku, sosok bertopeng berdiri tanpa memiliki bayangan di karpet."})
 	if has_item("JASMINE_CHARM"):
-		out.append({"title": "12. Jimat Melati & Kirana", "body": "Untaian melati dari Taman. Suara Kirana berbisik lembut: 'Bukan aku yang menyakitimu...'"})
+		out.append({"title": "12. Jimat Melati", "body": "Untaian melati dari Taman Melati. Wanginya membuat suara palsu dari balik kaca terdengar lebih jauh."})
 	if has_flag("RATNA_CONFESSED"):
-		out.append({"title": "13. Rahasia 2016: Kirana", "body": "Korban 2016 adalah Kirana, putri Ibu Ratna. Cermin itu dibiarkan utuh karena duka, hingga menyatu dengan kebakaran 2023 tepat pukul 02:14."})
+		out.append({"title": "13. Rahasia 2016: Arman", "body": "Korban 2016 bernama Arman, tamu Kamar 13 yang meninggal sambil memegang cermin retak. Ibu Ratna sempat menutupi catatan itu—lalu sadar sosok peniru itu bukan Arman."})
+	if has_flag("ARMAN_ARCHIVE_FOUND"):
+		out.append({"title": "14. Kliping & Label Nama Arman", "body": "Di dekat peti arsip terselip catatan yang hilang dari buku tamu 2016: nama Arman, Kamar 13, dan laporan pertama bahwa cermin itu berubah pukul 02:14."})
+	if has_flag("ARMAN_WARNING_FOUND"):
+		out.append({"title": "15. Peringatan dari Sumur", "body": "Pantulan air sumur tidak mengikuti langit malam. Ada goresan samar di bibir batu: jangan percaya wajah yang memanggil dari dalam kaca."})
 	return out
 
 
@@ -246,23 +250,23 @@ func _init_rooms() -> void:
 	ROOMS = {
 		"HALL": {
 			"rows": [
-				"###WD###L###DW####",
-				"#................#",
-				"#...#........#...#",
-				"#...#...c....#...#",
+				"_##WD###L###DW###_",
 				"#.......c........#",
+				"#..#....c....#...#",
+				"#..#....c....#...#",
+				"##......c.......##",
 				"D.cccccccccccccc.D",
+				"##......c.......##",
+				"#..#....c....#...#",
 				"#.......c........#",
-				"#...#...c....#...#",
-				"#...#........#...#",
-				"#................#",
-				"####W###L###DW####"
+				"_###....c....####_",
+				"___#####L###DW#___"
 			],
 			"doors": {
-				Vector2i(0, 5): {"to": "RECEPTION", "spawn": Vector2(11.6, 5.0)},
+				Vector2i(0, 5): {"to": "RECEPTION", "spawn": Vector2(11.5, 5.5)},
 				Vector2i(4, 0): {"to": "SARI_ROOM", "spawn": Vector2(6.5, 7.6)},
 				Vector2i(12, 0): {"to": "CHAPEL", "spawn": Vector2(5.5, 7.6)},
-				Vector2i(17, 5): {"to": "STORAGE", "spawn": Vector2(1.8, 5.0)},
+				Vector2i(17, 5): {"to": "STORAGE", "spawn": Vector2(2.0, 5.5)},
 				Vector2i(12, 10): {"to": "LIBRARY", "spawn": Vector2(6.5, 1.8)},
 				Vector2i(8, 0): {"to": "ROOM_13", "spawn": Vector2(5.5, 7.6), "locked_flag": "ROOM13_UNLOCKED"},
 			},
@@ -283,19 +287,19 @@ func _init_rooms() -> void:
 		},
 		"RECEPTION": {
 			"rows": [
-				"###W######W###",
-				"#............#",
-				"#............#",
+				"__##W#####W###",
+				"__#..........#",
+				"###..........#",
 				"#..ccc.......#",
 				"#..ccc.......#",
-				"#..ccc.......D",
-				"#............#",
-				"#.....##.....#",
-				"#............#",
-				"##############"
+				"#..ccc..cccc.D",
+				"#..ccc.......#",
+				"#.....##...###",
+				"#..........#__",
+				"############__"
 			],
 			"doors": {
-				Vector2i(13, 5): {"to": "HALL", "spawn": Vector2(1.8, 5.0)},
+				Vector2i(13, 5): {"to": "HALL", "spawn": Vector2(2.0, 5.5)},
 			},
 			"props": [
 				{"id": "rec_guestbook", "pos": Vector2i(6, 2), "label": "Buku Tamu", "color": Color(0.82, 0.72, 0.52)},
@@ -309,16 +313,16 @@ func _init_rooms() -> void:
 		},
 		"SARI_ROOM": {
 			"rows": [
-				"###W##W###W###",
+				"_##W##W###W##_",
 				"#............#",
 				"#...cccccc...#",
+				"##..cccccc...#",
+				"##..cccccc..##",
+				"#...cccccc..##",
 				"#...cccccc...#",
-				"#...cccccc...#",
-				"#...cccccc...#",
-				"#...cccccc...#",
-				"#..##........#",
 				"#............#",
-				"######D#######"
+				"_###..c...###_",
+				"___###D####___"
 			],
 			"doors": {
 				Vector2i(6, 9): {"to": "HALL", "spawn": Vector2(4.5, 1.7)},
@@ -336,20 +340,20 @@ func _init_rooms() -> void:
 		},
 		"STORAGE": {
 			"rows": [
-				"###W######W###",
-				"#s...........#",
-				"#s...........#",
-				"#....##......#",
-				"#....##......#",
-				"D............D",
-				"#......##....#",
-				"#......##....#",
+				"###W######W#__",
+				"#s.........##_",
+				"#s..........#_",
+				"#...##......##",
 				"#............#",
-				"##############"
+				"D............D",
+				"#............#",
+				"#......##....#",
+				"###.......####",
+				"__#########___"
 			],
 			"doors": {
-				Vector2i(0, 5): {"to": "HALL", "spawn": Vector2(15.6, 5.0)},
-				Vector2i(13, 5): {"to": "GARDEN", "spawn": Vector2(1.8, 5.0)},
+				Vector2i(0, 5): {"to": "HALL", "spawn": Vector2(15.5, 5.5)},
+				Vector2i(13, 5): {"to": "GARDEN", "spawn": Vector2(2.0, 5.5)},
 			},
 			"props": [
 				{"id": "sto_fusebox", "pos": Vector2i(3, 1), "label": "Kotak Sekring", "color": Color(0.36, 0.48, 0.42)},
@@ -363,16 +367,16 @@ func _init_rooms() -> void:
 		},
 		"LIBRARY": {
 			"rows": [
-				"######D#######",
+				"_#####D#####__",
 				"#............#",
 				"#..cccccccc..#",
 				"#..cccccccc..#",
 				"#..cccccccc..#",
+				"##.cccccccc.##",
 				"#..cccccccc..#",
-				"#..cccccccc..#",
-				"#..##........#",
 				"#............#",
-				"###W######W###"
+				"_###......###_",
+				"___##W##W##___"
 			],
 			"doors": {
 				Vector2i(6, 0): {"to": "HALL", "spawn": Vector2(12.5, 9.0)},
@@ -388,16 +392,16 @@ func _init_rooms() -> void:
 		},
 		"CHAPEL": {
 			"rows": [
-				"###W####W###",
+				"__##W##W##__",
+				"_##..cc..##_",
+				"#...cccc...#",
 				"#..cccccc..#",
 				"#..cccccc..#",
 				"#..cccccc..#",
-				"#..cccccc..#",
-				"#..cccccc..#",
-				"#..cccccc..#",
-				"#..##...#..#",
-				"#..........#",
-				"#####D######"
+				"_##cccccc##_",
+				"_#..cccc..#_",
+				"__#..cc..#__",
+				"___##D###___"
 			],
 			"doors": {
 				Vector2i(5, 9): {"to": "HALL", "spawn": Vector2(12.5, 1.7)},
@@ -412,19 +416,19 @@ func _init_rooms() -> void:
 		},
 		"GARDEN": {
 			"rows": [
-				"################",
+				"__#############_",
+				"_#ssss....sssss#",
 				"#sssss....sssss#",
-				"#sssss....sssss#",
-				"#..............#",
+				"#sssss........##",
 				"#....####......#",
 				"D....####......#",
-				"#..............#",
-				"#..###.........#",
-				"#..............#",
-				"################"
+				"#sssss........##",
+				"#..###...sssss#_",
+				"_#ssss....ssss#_",
+				"__############__"
 			],
 			"doors": {
-				Vector2i(0, 5): {"to": "STORAGE", "spawn": Vector2(11.6, 5.0)},
+				Vector2i(0, 5): {"to": "STORAGE", "spawn": Vector2(11.5, 5.5)},
 			},
 			"props": [
 				{"id": "gar_well", "pos": Vector2i(6, 3), "label": "Sumur Tua", "color": Color(0.32, 0.38, 0.46)},
@@ -438,16 +442,16 @@ func _init_rooms() -> void:
 		},
 		"ROOM_13": {
 			"rows": [
-				"###W####W###",
+				"__###WW###__",
+				"_##.cccc.##_",
 				"#...cccc...#",
 				"#...cccc...#",
+				"_#..cccc..#_",
+				"_#..cccc..#_",
 				"#...cccc...#",
-				"#...cccc...#",
-				"#...cccc...#",
-				"#...cccc...#",
-				"#..##......#",
-				"#..........#",
-				"#####D######"
+				"_#..cccc..#_",
+				"__#..cc..#__",
+				"___##D###___"
 			],
 			"doors": {
 				Vector2i(5, 9): {"to": "HALL", "spawn": Vector2(8.5, 1.7), "locked_flag": "R13_PHONE_DONE"},
@@ -563,30 +567,30 @@ func get_dialogue(target_id: String) -> Array:
 		"npc_darmo":
 			if has_flag("RATNA_CONFESSED"):
 				return [
-					{"speaker": "Pak Darmo", "portrait": "DARMO", "text": "\"Jadi Ibu Ratna akhirnya mengaku tentang Kirana... Sejak 2016 aku juga bersalah karena tak berani mengunci Kamar 13.\""},
-					{"speaker": "Pak Darmo", "portrait": "DARMO", "text": "\"Kalau sudah siap membawa keempat benda itu, buka Kamar 13 (2-9-4). Dan ingat: periksa bayangannya!\""},
+					{"speaker": "Pak Darmo", "portrait": "DARMO", "text": "\"Akhirnya Ibu Ratna berani menyebut nama Arman lagi... sejak 2016 aku juga cuma diam, padahal aku tahu kamar itu nggak seharusnya dibuka lagi.\""},
+					{"speaker": "Pak Darmo", "portrait": "DARMO", "text": "\"Kalau kamu sudah bawa semuanya dan tetap mau masuk Kamar 13... lihat dulu lantainya. Pastikan siapa pun di dalam sana punya bayangan.\""},
 				]
 			if has_flag("MEDICAL_READ"):
 				return [
-					{"speaker": "Pak Darmo", "portrait": "DARMO", "text": "\"Kamu sudah membaca laporannya... Temui Ibu Ratna di Taman Melati (belakang Kamar 03). Hanya dia yang tahu kejadian 2016.\""},
+					{"speaker": "Pak Darmo", "portrait": "DARMO", "text": "\"Sudah baca, ya... Aku nggak sanggup jelasin sisanya. Cari Ibu Ratna di belakang sana, cuma dia yang pegang cerita 2016.\""},
 				]
 			if not has_flag("MET_DARMO"):
 				return [
 					{"speaker": "Pak Darmo", "portrait": "DARMO", "text": "\"Astaga... kamu? Harusnya kamu nggak ada di sini.\"", "flag": "MET_DARMO"},
-					{"speaker": "Raka", "portrait": "RAKA", "text": "Bapak kenal saya? Penginapan ini sudah lama tutup?"},
-					{"speaker": "Pak Darmo", "portrait": "DARMO", "text": "\"Sudah lama nggak menerima tamu... Jangan buka Buku Tamu di meja itu.\""},
-					{"speaker": "Pak Darmo", "portrait": "DARMO", "text": "\"Kalau nanti kamu bertemu seseorang yang wajahnya mirip orang yang kamu kenal... pastikan dia punya bayangan.\""},
-					{"speaker": "Narator", "portrait": "", "text": "Tok... tok... tok! Suara ketukan terdengar dari dalam meja resepsionis."},
-					{"speaker": "Pak Darmo", "portrait": "DARMO", "text": "(Berbisik) \"Dia sudah tahu kamu bangun. Periksa Buku Tamu, lalu temui jurnalis bernama Naya di Perpustakaan (Kamar 04).\""},
+					{"speaker": "Raka", "portrait": "RAKA", "text": "Bapak kenal saya? Penginapan ini memang sudah lama tutup?"},
+					{"speaker": "Pak Darmo", "portrait": "DARMO", "text": "\"Sudah lama nggak menerima tamu. Jangan buka buku tamu itu lama-lama.\""},
+					{"speaker": "Pak Darmo", "portrait": "DARMO", "text": "\"Kalau nanti ada orang yang wajahnya mirip seseorang yang kamu kenal... lihat ke lantai. Pastikan dia punya bayangan.\""},
+					{"speaker": "Narator", "portrait": "", "text": "Tok... tok... tok! Ketukan pelan terdengar dari dalam meja resepsionis."},
+					{"speaker": "Pak Darmo", "portrait": "DARMO", "text": "(Berbisik) \"Dia sudah dengar kita bicara. Kalau mau tahu soal malam itu, temui Naya. Dia masih ngubek catatan lama di perpustakaan.\""},
 				]
 			return [
-				{"speaker": "Pak Darmo", "portrait": "DARMO", "text": "\"Cek Buku Tamu di meja, lalu cepat temui Naya di Perpustakaan (Kamar 04, bawah kanan).\""},
+				{"speaker": "Pak Darmo", "portrait": "DARMO", "text": "\"Jangan kelamaan di meja ini. Cari Naya di perpustakaan, biar kamu nggak nebak-nebak sendirian.\""},
 			]
 		"rec_guestbook":
 			return [
 				{"speaker": "Buku Tamu", "portrait": "", "text": "14 Oktober 2023 • 02:14 — Raka — Kamar 13 / Sari — Kamar 13. Di sudut halaman tergores angka merah pertama: [ 2 ].", "flag": "GUESTBOOK_READ"},
 				{"speaker": "Raka", "portrait": "RAKA", "text": "Sari...? Kenapa nama kami berdua ada di halaman yang sudah menguning ini?"},
-				{"speaker": "Pak Darmo", "portrait": "DARMO", "text": "\"Jangan buka terlalu lama! Cepat cari Naya di Kamar 04—dia punya catatan kebakaran itu.\""},
+				{"speaker": "Pak Darmo", "portrait": "DARMO", "text": "\"Tutup bukunya... Jangan terlalu lama menatap nama sendiri di situ. Naya pegang berkas kebakaran itu.\""},
 			]
 		"rec_phone":
 			if not has_flag("PHONE_ANSWERED"):
@@ -623,24 +627,24 @@ func get_dialogue(target_id: String) -> Array:
 			# Di Ruang Arsip (STORAGE)
 			if has_flag("RATNA_CONFESSED"):
 				return [
-					{"speaker": "Naya", "portrait": "NAYA", "text": "\"Sekarang semuanya nyambung: duka 2016 Kirana dan kebakaran 2023 bertemu di pukul 02:14. Aku ikut di balik pintumu kalau kamu masuk Kamar 13!\""},
+					{"speaker": "Naya", "portrait": "NAYA", "text": "\"Berarti semuanya nyambung. Nama Arman hilang dari arsip 2016, lalu tujuh tahun kemudian kebakaran itu berhenti di angka yang sama: 02:14. Aku tunggu di luar kalau kamu masuk ke sana.\""},
 				]
 			if has_flag("MEDICAL_READ"):
 				return [
-					{"speaker": "Naya", "portrait": "NAYA", "text": "\"Kamu dengar suara tadi? Dia meniru Sari... Cepat temui Ibu Ratna di Taman Melati lewat pintu kanan ini!\""},
+					{"speaker": "Naya", "portrait": "NAYA", "text": "\"Kamu dengar suara tadi? Dia pakai suara Sari. Jangan percaya—temui Ibu Ratna di taman belakang sebelum malam makin aneh.\""},
 				]
 			if not has_flag("ARCHIVE_VISITED"):
 				return [
-					{"speaker": "Naya", "portrait": "NAYA", "text": "\"Kamu mengikuti suara itu? Tempat ini memang suka memakai suara orang yang kita kenal.\"", "flag": "ARCHIVE_VISITED"},
-					{"speaker": "Naya", "portrait": "NAYA", "text": "\"Aku sudah menemukan kliping 2016 di dekat peti situ—tapi Laporan 2023 terkunci di Lemari Arsip. Kita butuh Kunci Kuningan (Kamar 02) → Laci (01) → Sekring Tua (di sini)!\""},
+					{"speaker": "Naya", "portrait": "NAYA", "text": "\"Untung kamu nggak ikut suara tadi. Tempat ini hobi memakai suara orang yang paling kita percaya.\"", "flag": "ARCHIVE_VISITED"},
+					{"speaker": "Naya", "portrait": "NAYA", "text": "\"Kliping 2016-nya ketemu di dekat peti sana, tapi laporan 2023 masih terkunci listrik. Kayaknya kita harus cari cara nyalain kotak sekringnya dulu.\""},
 				]
 			return [
-				{"speaker": "Naya", "portrait": "NAYA", "text": "\"Urutannya: Kunci Kuningan (Kamar 02) → Laci '01' (Kamar 01) → Pasang Sekring di sini → Buka Arsip 2023.\""},
+				{"speaker": "Naya", "portrait": "NAYA", "text": "\"Kalau listrik ruang ini hidup lagi, kunci magnetik lemari arsip pasti lepas. Cek catatanmu kalau butuh petunjuk lokasi.\""},
 			]
 		"sto_clipping":
 			return [
-				{"speaker": "Koran 2016", "portrait": "", "text": "TAMU DITEMUKAN MENINGGAL DI KAMAR 13 — Korban meninggal sambil memegang cermin retak."},
-				{"speaker": "Naya", "portrait": "NAYA", "text": "\"Ini yang membuatku datang menyelidiki. Ada sesuatu yang jauh lebih tua sebelum kebakaran 2023.\""},
+				{"speaker": "Kliping 2016", "portrait": "", "text": "Halaman buku tamu yang robek — Nama: Arman, Kamar 13. Ditemukan meninggal sambil memegang cermin retak. Catatan pinggir: \"pukul 02:14, bayangan di kaca terlambat bergerak.\"", "flag": "ARMAN_ARCHIVE_FOUND"},
+				{"speaker": "Naya", "portrait": "NAYA", "text": "\"Ini alasan aku datang. Nama Arman sengaja dipotong dari arsip publik. Ada sesuatu yang lebih tua di balik cermin itu daripada kebakaran 2023.\""},
 			]
 		"sto_fusebox":
 			if has_flag("FUSE_FIXED"):
@@ -678,34 +682,36 @@ func get_dialogue(target_id: String) -> Array:
 		"npc_ratna":
 			if GameState.current_room == "GARDEN" and not has_flag("MET_RATNA_GARDEN"):
 				return [
-					{"speaker": "Ibu Ratna", "portrait": "RATNA", "chapter": "BAB 3 — Orang yang Masih Mengingat", "text": "\"Kamu akhirnya datang juga. Sulit melupakan seseorang yang pernah meninggal di depan mata.\""},
-					{"speaker": "Ibu Ratna", "portrait": "RATNA", "text": "\"Sejak 2016 ada sesuatu yang lebih buruk daripada arwah orang mati: sesuatu yang belajar menjadi seperti mereka.\""},
-					{"speaker": "Ibu Ratna", "portrait": "RATNA", "text": "\"Kumpulkan 4 benda untuk membuka Kamar 13: Pita Merah Sari, Foto Keluarga, Laporan Kebakaran, dan Jimat Melati.\""},
-					{"speaker": "Ibu Ratna", "portrait": "RATNA", "text": "\"Jangan anggap semua suara adalah musuh. Mungkin ada seseorang yang benar-benar mencoba menyelamatkanmu.\""},
-					{"speaker": "Suara Anak Kecil", "portrait": "", "text": "Bunga melati bergerak tanpa angin: \"Ibu... kenapa Ibu membiarkan dia pulang? Ibu juga tahu apa yang terjadi tahun 2016...\""},
-					{"speaker": "Ibu Ratna", "portrait": "RATNA", "text": "(Wajah memucat) \"Jangan dengarkan. Pergi cari Pita Merah di Kamar Sari (02). Aku akan menunggumu di Paviliun Doa (Kamar 05).\"", "flag": "MET_RATNA_GARDEN"},
+					{"speaker": "Ibu Ratna", "portrait": "RATNA", "chapter": "BAB 3 — Orang yang Masih Mengingat", "text": "\"Kamu masih berdiri di sini juga... Sulit memang menerima sesuatu yang terjadi terlalu cepat.\""},
+					{"speaker": "Ibu Ratna", "portrait": "RATNA", "text": "\"Sejak 2016 aku mengira ini cuma amarah orang mati. Ternyata ada sesuatu yang lebih buruk—sesuatu yang belajar meniru suara orang yang kita rindukan.\""},
+					{"speaker": "Ibu Ratna", "portrait": "RATNA", "text": "\"Kalau kamu mau membuka pintu itu tanpa ikut tertipu, jangan datang dengan tangan kosong. Bawa benda yang memang nyata.\""},
+					{"speaker": "Catatan", "portrait": "", "text": "Ranting melati bergetar meski tak ada angin. Terdengar suara serak yang jauh: \"Jangan percaya... kaca itu bukan aku... 2016...\""},
+					{"speaker": "Ibu Ratna", "portrait": "RATNA", "text": "(Wajah menegang) \"...Bukan suaranya. Aku tunggu di Paviliun Doa. Hati-hati kalau ada yang memanggil namamu dari dekat cermin.\"", "flag": "MET_RATNA_GARDEN"},
 				]
 			# Di Paviliun Doa (CHAPEL) — Bab 4 Pengakuan!
 			if not has_flag("RATNA_CONFESSED"):
 				return [
-					{"speaker": "Ibu Ratna", "portrait": "RATNA", "chapter": "BAB 4 — Benda-Benda yang Tertinggal", "text": "\"Sudah waktunya aku jujur, Nak... Anak kecil yang memanggilku di taman tadi adalah Kirana, putriku sendiri.\""},
-					{"speaker": "Ibu Ratna", "portrait": "RATNA", "text": "\"Pada 2016 ia meninggal di Kamar 13 sambil memeluk cermin retak itu. Karena aku tak sanggup melepasnya, cermin itu kubiarkan tetap utuh.\""},
-					{"speaker": "Ibu Ratna", "portrait": "RATNA", "text": "\"Dukaku memberi makan entitas di balik kaca—hingga akhirnya menyatu dengan kebakaran 2023 tepat pukul 02:14.\""},
-					{"speaker": "Ibu Ratna", "portrait": "RATNA", "text": "\"Pita Merah, Foto Keluarga, Laporan, dan Jimat Melati siap melindungimu. Di Kamar 13 nanti... pastikan ia punya bayangan!\"", "flag": "RATNA_CONFESSED"},
+					{"speaker": "Ibu Ratna", "portrait": "RATNA", "chapter": "BAB 4 — Benda-Benda yang Tertinggal", "text": "\"Dulu aku menutupi kematian tamu tahun 2016 itu... namanya Arman. Aku takut nama baik Penginapan Melati hancur.\""},
+					{"speaker": "Ibu Ratna", "portrait": "RATNA", "text": "\"Dia ditemukan di Kamar 13 sambil memeluk cermin retak. Awalnya aku pikir arwahnya yang mengganggu tempat ini... sampai aku sadar dia justru menulis peringatan.\""},
+					{"speaker": "Ibu Ratna", "portrait": "RATNA", "text": "\"Yang memakai suaramu dan kakakmu bukan Arman. Cermin itu cuma celahnya—sejak 2016 sampai api berhenti pukul 02:14.\""},
+					{"speaker": "Ibu Ratna", "portrait": "RATNA", "text": "\"Genggam bukti yang nggak bisa diubahnya. Dan kalau nanti kamu melihat sosok yang dikenal... periksa bayangannya di lantai.\"", "flag": "RATNA_CONFESSED"},
 				]
 			if has_all_four_evidence():
 				return [
-					{"speaker": "Ibu Ratna", "portrait": "RATNA", "text": "\"Keempat benda itu sudah lengkap di tanganmu. Buka gembok Kamar 13 dengan kode 2-9-4... dan sampaikan maafku pada Kirana.\""},
+					{"speaker": "Ibu Ratna", "portrait": "RATNA", "text": "\"Keempat benda itu sudah bersamamu. Jangan dengarkan janji manis dari balik kaca... dan kalau kamu menemukan peringatan Arman, jangan lupakan namanya.\""},
 				]
 			return [
-				{"speaker": "Ibu Ratna", "portrait": "RATNA", "text": "\"Pastikan Pita Merah (02), Foto (02), Laporan (03), dan Jimat Melati (Taman) lengkap sebelum masuk Kamar 13.\""},
+				{"speaker": "Ibu Ratna", "portrait": "RATNA", "text": "\"Masih ada benda yang tertinggal. Sosok di balik cermin itu paling kuat saat kita cuma mengandalkan rindu.\""},
 			]
 		"gar_bench":
 			if has_flag("MET_RATNA_GARDEN"):
 				return [{"speaker": "Narator", "portrait": "", "text": "Di bangku kayu kosong tempat Ibu Ratna duduk tadi, hanya tertinggal sekuntum bunga melati yang menghitam."}]
 			return [{"speaker": "Narator", "portrait": "", "text": "Bangku kayu tua dikelilingi melati liar yang basah oleh hujan."}]
 		"gar_well":
-			return [{"speaker": "Bisikan", "portrait": "SHADOW", "text": "Pantulan air sumur memperlihatkan cermin retak yang menenggelamkan cahaya bulan."}]
+			return [
+				{"speaker": "Bisikan", "portrait": "SHADOW", "text": "Pantulan air sumur tidak memantulkan langit. Sesaat terlihat wajah asing menempel di balik air—lalu muncul goresan samar di bibir batu: \"A. 2016 — JANGAN JAWAB CERMIN.\"", "flag": "WELL_CHECKED"},
+				{"speaker": "Catatan", "portrait": "", "text": "Terselip label kunci berkarat di sela lumut sumur: ARMAN — 13. Dia bukan memburu tamu baru... dia berusaha memperingatkan.", "flag": "ARMAN_WARNING_FOUND"},
+			]
 		"gar_memorial":
 			return [
 				{"speaker": "Sari", "portrait": "SARI", "text": "\"Maaf Kakak selalu datang malam hari, Dek. Kakak sudah baik-baik saja. Kamu boleh beristirahat.\""},
@@ -713,14 +719,14 @@ func get_dialogue(target_id: String) -> Array:
 		"gar_note":
 			if not has_item("JASMINE_CHARM"):
 				return [
-					{"speaker": "Narator", "portrait": "", "text": "Kamu menemukan Jimat Melati yang hangat di bawah hujan!", "item": "JASMINE_CHARM"},
-					{"speaker": "Suara Kirana", "portrait": "", "text": "\"Bukan aku yang menyakitimu... Entitas di balik cermin hanya memakai suaraku agar Ibu terus bersedih.\""},
+					{"speaker": "Narator", "portrait": "", "text": "Kamu menemukan Jimat Melati yang masih hangat di tengah hujan dingin.", "item": "JASMINE_CHARM"},
+					{"speaker": "Catatan", "portrait": "", "text": "Aroma melati itu terasa seperti rumah. Suara samar di angin berhenti meniru Kak Sari: \"Bukan kami yang memanggilmu pulang ke kaca itu.\""},
 				]
 			return [{"speaker": "Narator", "portrait": "", "text": "Kelopak melati putih basah oleh hujan dingin."}]
 		"cha_altar":
 			return [{"speaker": "Narator", "portrait": "", "text": "Rangkaian melati segar dan lilin doa menyala tenang—harumnya menenangkan pikiran Raka."}]
 		"cha_plaque":
-			return [{"speaker": "Prasasti", "portrait": "", "text": "\"Untuk Raka (19), yang memilih mendorong kakaknya keluar dari api, 14 Oktober 2023. Dan untuk Kirana (2016), semoga pulang dalam damai.\""}]
+			return [{"speaker": "Prasasti", "portrait": "", "text": "\"Untuk Raka (19), yang memilih mendorong kakaknya keluar dari api, 14 Oktober 2023. Dan untuk Arman (2016), tamu yang namanya sempat dihapus.\""}]
 
 		# ================= BAB 4: KAMAR SARI (02) =================
 		"sari_floorboard":
@@ -739,7 +745,7 @@ func get_dialogue(target_id: String) -> Array:
 		"sari_mirror":
 			if has_flag("FUSE_FIXED") and not has_item("RED_RIBBON"):
 				return [
-					{"speaker": "Suara Kirana", "portrait": "", "text": "Bisikan lembut dari kaca: \"Lihat di belakang bingkainya... ini milik kakakmu.\""},
+					{"speaker": "Catatan", "portrait": "", "text": "Catatan perawatan tua terselip di balik bingkai kaca: \"Retak sejak 2016, jangan hadapkan ke lorong — A.\" Di belakangnya tergantung pita milik Sari."},
 					{"speaker": "Raka", "portrait": "RAKA", "text": "Pita Merah milik Kak Sari! Di sudut kaca terukir angka kedua: [ 9 ]. Kode lengkap gembok: 2 - 9 - 4!", "item": "RED_RIBBON", "flag": "MIRROR_CHECKED"},
 				]
 			return [{"speaker": "Catatan", "portrait": "", "text": "Di debu cermin terukir angka kedua: [ 9 ]. Nyalakan listrik di Kamar 03 dulu untuk melihat benda di balik bingkai.", "flag": "MIRROR_CHECKED"}]
@@ -750,30 +756,34 @@ func get_dialogue(target_id: String) -> Array:
 
 		# ================= BAB 5: FINALE DI KAMAR 13 =================
 		"r13_mirror":
-			return [{"speaker": "Narator", "portrait": "", "text": "Cermin oval retak 2016 memantulkan api 2023 tepat di pukul 02:14. Di sudutnya ada bayangan Kirana yang tersenyum samar."}]
+			return [{"speaker": "Narator", "portrait": "", "text": "Cermin oval retak itu memantulkan kamar yang terasa selangkah terlambat. Di sudut kaca tampak bayangan seorang pria asing menunjuk ke lantai—ke arah yang tak punya bayangan."}]
 		"r13_tape":
 			return [
 				{"speaker": "Sari", "portrait": "SARI", "text": "\"Raka, terima kasih sudah menyelamatkan hidup Kakak malam itu. Jangan salahkan dirimu lagi—Kakak rela kamu beristirahat.\""},
 			]
 		"r13_sari":
 			var has_all := has_all_four_evidence()
+			var has_arman := has_flag("ARMAN_ARCHIVE_FOUND") and has_flag("ARMAN_WARNING_FOUND")
 			var lines: Array = [
-				{"speaker": "Sari", "portrait": "SARI", "chapter": "BAB 5 — Cermin Retak & Pengorbanan", "text": "\"Raka... akhirnya kau mengingat segalanya. Tiga tahun aku berdoa agar kamu lepas dari suara palsu di kamar ini.\""},
-				{"speaker": "Raka", "portrait": "RAKA", "text": "Kakak... lihat ke lantai. Kamu punya bayangan di bawah cahaya lentera."},
-				{"speaker": "Suara Sari (?)", "portrait": "SHADOW", "text": "Krek!! Dari cermin retak merayap sosok bertopeng tanpa bayangan: \"Jangan pergi, Raka! Tinggallah di sini bersamaku!\""},
-				{"speaker": "Suara Kirana", "portrait": "", "text": "\"Sekarang giliranku membantu Ibu dan kamu, Kakak! Lawan dia dengan kenangan yang nyata!\""},
+				{"speaker": "Sari", "portrait": "SARI", "chapter": "BAB 5 — Cermin Retak & Pengorbanan", "text": "\"Raka... akhirnya kamu mengingat malam itu. Tiga tahun aku datang cuma supaya kamu tahu aku selamat.\""},
+				{"speaker": "Raka", "portrait": "RAKA", "text": "Kak... lihat ke lantai. Bayangan Kakak masih ada di situ."},
+				{"speaker": "Suara Sari (?)", "portrait": "SHADOW", "text": "Krek. Dari celah cermin merayap sosok bertopeng tanpa bayangan. \"Jangan pergi, Raka. Tinggal di sini saja bersamaku.\""},
+				{"speaker": "Catatan", "portrait": "", "text": "Di kaca yang bergetar muncul pantulan asing yang tidak ikut berteriak—sosok pria 2016 itu menunjuk pada benda nyata di genggaman Raka."},
 			]
 			if has_all:
-				lines.append({"speaker": "Raka", "portrait": "RAKA", "text": "Pita Merah, Foto Ulang Tahun, Laporan 2023, dan Jimat Melati bersinar hangat di tanganku! Aku tidak tertipu lagi!"})
+				lines.append({"speaker": "Raka", "portrait": "RAKA", "text": "Pita Merah, Foto Ulang Tahun, Laporan 2023, dan Jimat Melati semuanya nyata. Suara itu tidak bisa memalsukan satu pun dari mereka."})
+			var choices: Array = [
+				{"label": "Ikuti suara dari cermin (Loop Ending)", "ending": "LOOP"},
+				{"label": "Berpamitan pada Kak Sari (Good Ending)", "ending": "LET_GO"},
+				{"label": "Hancurkan tipuan cermin 2016–2023 (True Ending)", "ending": "TRUE_TRUTH", "enabled": has_all},
+			]
+			if has_all and has_arman:
+				choices.append({"label": "Panggil nama Arman & lepaskan Tamu Terakhir (Secret Ending)", "ending": "SECRET", "enabled": true})
 			lines.append({
 				"speaker": "Raka",
 				"portrait": "RAKA",
-				"text": "Jarum jam mulai bergetar meninggalkan 02:14. Pilihan mana yang kuambil?",
-				"choices": [
-					{"label": "Ikuti suara dari cermin (Loop Ending)", "ending": "LOOP"},
-					{"label": "Berpamitan pada Kak Sari (Good Ending)", "ending": "LET_GO"},
-					{"label": "Hancurkan kutukan 2016–2023! (True Ending • 4 Benda)", "ending": "TRUE_TRUTH", "enabled": has_all},
-				],
+				"text": "Jarum jam mulai bergetar meninggalkan 02:14. Apa yang harus kulakukan?",
+				"choices": choices,
 			})
 			return lines
 	return []

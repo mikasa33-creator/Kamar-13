@@ -70,7 +70,7 @@ class HorrorEngine(
     private var searchScareFired: Boolean = false
 
     private val moveSpeed = 3.25f
-    private val playerRadius = 0.28f
+    private val playerRadius = 0.24f
 
     var onFootstep: (() -> Unit)? = null
     var onDoorEnter: ((RoomId) -> Unit)? = null
@@ -180,8 +180,13 @@ class HorrorEngine(
     ) {
         val room = rooms[roomId] ?: rooms.getValue(RoomId.HALL)
         currentRoomId = room.id
-        playerX = x.coerceIn(1.2f, (room.width - 1.2f).coerceAtLeast(1.2f))
-        playerY = y.coerceIn(1.2f, (room.height - 1.2f).coerceAtLeast(1.2f))
+        val safe = findNearestWalkableSpot(
+            room = room,
+            prefX = x.coerceIn(1.2f, (room.width - 1.2f).coerceAtLeast(1.2f)),
+            prefY = y.coerceIn(1.2f, (room.height - 1.2f).coerceAtLeast(1.2f)),
+        )
+        playerX = safe.first
+        playerY = safe.second
         playerDir = Direction.UP
         isHiding = false
         lanternBright = lanternOn
@@ -295,8 +300,9 @@ class HorrorEngine(
             if (transitionAlpha >= 1f) {
                 pendingDoor?.let { door ->
                     currentRoomId = door.targetRoom
-                    playerX = door.spawnX
-                    playerY = door.spawnY
+                    val safe = findNearestWalkableSpot(currentRoom, door.spawnX, door.spawnY)
+                    playerX = safe.first
+                    playerY = safe.second
                     playerDir = door.spawnDir
                     doorCooldown = 0.45f
                     onDoorEnter?.invoke(door.targetRoom)
@@ -375,8 +381,20 @@ class HorrorEngine(
             val nextX = playerX + dx * moveSpeed * dt
             val nextY = playerY + dy * moveSpeed * dt
 
-            if (canStandAt(nextX, playerY)) playerX = nextX
-            if (canStandAt(playerX, nextY)) playerY = nextY
+            val movedX = canStandAt(nextX, playerY)
+            if (movedX) playerX = nextX
+            val movedY = canStandAt(playerX, nextY)
+            if (movedY) playerY = nextY
+
+            // Smooth corner-slide nudge so Raka glides past doorways & pillars instead of snagging
+            val slideStep = moveSpeed * dt * 0.72f
+            if (!movedX && abs(dx) > 0.35f && abs(dy) < 0.35f) {
+                if (canStandAt(nextX, playerY - 0.32f)) playerY -= slideStep
+                else if (canStandAt(nextX, playerY + 0.32f)) playerY += slideStep
+            } else if (!movedY && abs(dy) > 0.35f && abs(dx) < 0.35f) {
+                if (canStandAt(playerX - 0.32f, nextY)) playerX -= slideStep
+                else if (canStandAt(playerX + 0.32f, nextY)) playerX += slideStep
+            }
 
             walkAnimPhase += dt * 9.5f
             footstepTimer -= dt
@@ -398,8 +416,30 @@ class HorrorEngine(
         updateEntity(dt, canMove, flags)
     }
 
-    private fun canStandAt(wx: Float, wy: Float): Boolean {
-        val room = currentRoom
+    private fun findNearestWalkableSpot(
+        room: RoomDefinition,
+        prefX: Float,
+        prefY: Float,
+    ): Pair<Float, Float> {
+        if (canStandAtInRoom(room, prefX, prefY)) return prefX to prefY
+        val baseTx = floor(prefX).toInt()
+        val baseTy = floor(prefY).toInt()
+        for (radius in 1..4) {
+            for (dy in -radius..radius) {
+                for (dx in -radius..radius) {
+                    if (kotlin.math.abs(dx) != radius && kotlin.math.abs(dy) != radius) continue
+                    val cx = baseTx + dx + 0.5f
+                    val cy = baseTy + dy + 0.5f
+                    if (canStandAtInRoom(room, cx, cy)) return cx to cy
+                }
+            }
+        }
+        return prefX to prefY
+    }
+
+    private fun canStandAt(wx: Float, wy: Float): Boolean = canStandAtInRoom(currentRoom, wx, wy)
+
+    private fun canStandAtInRoom(room: RoomDefinition, wx: Float, wy: Float): Boolean {
         val r = playerRadius
         val checks = arrayOf(
             (wx - r) to (wy - r * 0.6f),

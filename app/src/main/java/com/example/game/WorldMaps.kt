@@ -42,17 +42,17 @@ object WorldMaps {
 
     private fun buildHall(): RoomDefinition {
         val rows = listOf(
-            "###WD###L###DW####",
-            "#................#",
+            "_##WD###L###DW###_",
             "#.......c........#",
-            "#.......c........#",
-            "#.......c........#",
+            "#..#....c....#...#",
+            "#..#....c....#...#",
+            "##......c.......##",
             "D.cccccccccccccc.D",
+            "##......c.......##",
+            "#..#....c....#...#",
             "#.......c........#",
-            "#.......c........#",
-            "#.......c........#",
-            "#................#",
-            "####W###L###DW####",
+            "_###....c....####_",
+            "___#####L###DW#___",
         )
         val overrides = mapOf(
             (4 to 0) to TileType.DOOR_OPEN,
@@ -66,18 +66,18 @@ object WorldMaps {
             (16 to 1) to TileType.FURNITURE_WARDROBE,
             (6 to 1) to TileType.FURNITURE_CANDLE,
             (10 to 1) to TileType.FURNITURE_CANDLE,
-            (2 to 8) to TileType.FURNITURE_SOFA,
-            (14 to 8) to TileType.FURNITURE_SOFA,
+            (1 to 8) to TileType.FURNITURE_SOFA,
+            (15 to 8) to TileType.FURNITURE_SOFA,
             (6 to 2) to TileType.NOTE_GLOW,
             (10 to 2) to TileType.FURNITURE_CLOCK,
             (12 to 7) to TileType.PHOTO_WALL,
             (8 to 7) to TileType.NOTE_GLOW,
         )
         val doors = mapOf(
-            (0 to 5) to DoorLink(RoomId.RECEPTION, 11.8f, 5.0f, Direction.LEFT),
+            (0 to 5) to DoorLink(RoomId.RECEPTION, 11.5f, 5.5f, Direction.LEFT),
             (4 to 0) to DoorLink(RoomId.SARI_ROOM, 6.5f, 7.6f, Direction.UP),
             (12 to 0) to DoorLink(RoomId.CHAPEL, 5.5f, 7.6f, Direction.UP),
-            (17 to 5) to DoorLink(RoomId.STORAGE, 1.8f, 5.0f, Direction.RIGHT),
+            (17 to 5) to DoorLink(RoomId.STORAGE, 2.0f, 5.5f, Direction.RIGHT),
             (12 to 10) to DoorLink(RoomId.LIBRARY, 6.5f, 1.8f, Direction.DOWN),
             (8 to 0) to DoorLink(RoomId.ROOM_13, 5.5f, 7.6f, Direction.UP, lockedByFlag = StoryFlag.ROOM13_UNLOCKED),
         )
@@ -111,16 +111,16 @@ object WorldMaps {
 
     private fun buildReception(): RoomDefinition {
         val rows = listOf(
-            "###W######W###",
-            "#............#",
-            "#............#",
+            "__##W#####W###",
+            "__#..........#",
+            "###..........#",
             "#............#",
             "#..ccc.......#",
-            "#..ccc.......D",
+            "#..ccc..cccc.D",
             "#..ccc.......#",
-            "#............#",
-            "#............#",
-            "##############",
+            "#..........###",
+            "#..........#__",
+            "############__",
         )
         val overrides = mapOf(
             (6 to 1) to TileType.FURNITURE_CLOCK,
@@ -136,7 +136,7 @@ object WorldMaps {
             (13 to 5) to TileType.DOOR_OPEN,
         )
         val doors = mapOf(
-            (13 to 5) to DoorLink(RoomId.HALL, 1.8f, 5.0f, Direction.RIGHT),
+            (13 to 5) to DoorLink(RoomId.HALL, 2.0f, 5.5f, Direction.RIGHT),
         )
         val interactables = listOf(
             InteractTarget("npc_darmo", 9, 2, "Pak Darmo", isNpc = true),
@@ -160,16 +160,16 @@ object WorldMaps {
 
     private fun buildSariRoom(): RoomDefinition {
         val rows = listOf(
-            "###W##W###W###",
+            "_##W##W###W##_",
             "#............#",
             "#...cccccc...#",
-            "#...cccccc...#",
-            "#...cccccc...#",
-            "#...cccccc...#",
+            "##..cccccc...#",
+            "##..cccccc..##",
+            "#...cccccc..##",
             "#...cccccc...#",
             "#............#",
-            "#............#",
-            "######D#######",
+            "_###..c...###_",
+            "___###D####___",
         )
         val overrides = mapOf(
             (1 to 1) to TileType.FURNITURE_BED,
@@ -206,16 +206,16 @@ object WorldMaps {
 
     private fun buildStorage(): RoomDefinition {
         val rows = listOf(
-            "###W######W###",
-            "#tttttttttttt#",
-            "#tttttttttttt#",
-            "#tttttttttttt#",
+            "###W######W#__",
+            "#tttttttttt##_",
+            "#ttttttttttt#_",
+            "#tttt##ttttt##",
             "#tttttttttttt#",
             "DttttttttttttD",
             "#tttttttttttt#",
             "#tttttttttttt#",
-            "#tttttttttttt#",
-            "##############",
+            "###ttttttt####",
+            "__#########___",
         )
         val overrides = mapOf(
             (1 to 1) to TileType.FURNITURE_CANDLE,
@@ -230,8 +230,8 @@ object WorldMaps {
             (13 to 5) to TileType.DOOR_OPEN,
         )
         val doors = mapOf(
-            (0 to 5) to DoorLink(RoomId.HALL, 15.8f, 5.0f, Direction.LEFT),
-            (13 to 5) to DoorLink(RoomId.GARDEN, 1.8f, 5.0f, Direction.RIGHT),
+            (0 to 5) to DoorLink(RoomId.HALL, 15.5f, 5.5f, Direction.LEFT),
+            (13 to 5) to DoorLink(RoomId.GARDEN, 2.0f, 5.5f, Direction.RIGHT),
         )
         val interactables = listOf(
             InteractTarget("npc_naya", 7, 2, "Naya", isNpc = true),
@@ -255,16 +255,16 @@ object WorldMaps {
 
     private fun buildLibrary(): RoomDefinition {
         val rows = listOf(
-            "######D#######",
+            "_#####D#####__",
             "#............#",
             "#..cccccccc..#",
             "#..cccccccc..#",
             "#..cccccccc..#",
-            "#..cccccccc..#",
+            "##.cccccccc.##",
             "#..cccccccc..#",
             "#............#",
-            "#............#",
-            "###W######W###",
+            "_###......###_",
+            "___##W##W##___",
         )
         val overrides = mapOf(
             (6 to 0) to TileType.DOOR_OPEN,
@@ -304,16 +304,16 @@ object WorldMaps {
 
     private fun buildChapel(): RoomDefinition {
         val rows = listOf(
-            "###W####W###",
+            "__##W##W##__",
+            "_##..cc..##_",
+            "#...cccc...#",
             "#..cccccc..#",
             "#..cccccc..#",
             "#..cccccc..#",
-            "#..cccccc..#",
-            "#..cccccc..#",
-            "#..cccccc..#",
-            "#..cccccc..#",
-            "#..........#",
-            "#####D######",
+            "_##cccccc##_",
+            "_#..cccc..#_",
+            "__#..cc..#__",
+            "___##D###___",
         )
         val overrides = mapOf(
             (5 to 1) to TileType.FURNITURE_ALTAR,
@@ -349,16 +349,16 @@ object WorldMaps {
 
     private fun buildGarden(): RoomDefinition {
         val rows = listOf(
-            "################",
+            "__#############_",
+            "_#sssssssssssss#",
             "#ssssssssssssss#",
-            "#ssssssssssssss#",
-            "#ssssssssssssss#",
+            "#sssssssssssss##",
             "#ssssssssssssss#",
             "Dssssssssssssss#",
-            "#ssssssssssssss#",
-            "#ssssssssssssss#",
-            "#ssssssssssssss#",
-            "################",
+            "#sssssssssssss##",
+            "#sssssssssssss#_",
+            "_#ssssssssssss#_",
+            "__############__",
         )
         val overrides = mapOf(
             (0 to 5) to TileType.DOOR_OPEN,
@@ -379,7 +379,7 @@ object WorldMaps {
             (8 to 6) to TileType.NOTE_GLOW,
         )
         val doors = mapOf(
-            (0 to 5) to DoorLink(RoomId.STORAGE, 11.8f, 5.0f, Direction.LEFT),
+            (0 to 5) to DoorLink(RoomId.STORAGE, 11.5f, 5.5f, Direction.LEFT),
         )
         val interactables = listOf(
             InteractTarget("npc_ratna", 9, 4, "Ibu Ratna", isNpc = true),
@@ -404,16 +404,16 @@ object WorldMaps {
 
     private fun buildRoom13(): RoomDefinition {
         val rows = listOf(
-            "###W####W###",
+            "__###WW###__",
+            "_##.cccc.##_",
             "#...cccc...#",
             "#...cccc...#",
+            "_#..cccc..#_",
+            "_#..cccc..#_",
             "#...cccc...#",
-            "#...cccc...#",
-            "#...cccc...#",
-            "#...cccc...#",
-            "#...cccc...#",
-            "#..........#",
-            "#####D######",
+            "_#..cccc..#_",
+            "__#..cc..#__",
+            "___##D###___",
         )
         val overrides = mapOf(
             (5 to 2) to TileType.FURNITURE_SARI,

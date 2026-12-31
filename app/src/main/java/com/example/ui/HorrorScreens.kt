@@ -1336,6 +1336,13 @@ private fun VirtualDPad(
         onDirectionChange(dx / norm, dy / norm)
     }
 
+    androidx.compose.runtime.DisposableEffect(Unit) {
+        onDispose {
+            activeDir = ""
+            onDirectionChange(0f, 0f)
+        }
+    }
+
     Box(
         modifier = modifier
             .clip(CircleShape)
@@ -2538,7 +2545,7 @@ private fun EndingScreen(
             }
 
             Text(
-                text = "Ending Terbuka: $unlockedCount / 3",
+                text = "Ending Terbuka: $unlockedCount / ${EndingType.entries.size}",
                 style = MaterialTheme.typography.labelMedium,
                 color = LanternGlow,
             )

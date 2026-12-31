@@ -13,6 +13,9 @@ var shadow_state: String = "PATROL"
 var shadow_home: Vector2 = Vector2.ZERO
 var shadow_last_known: Vector2 = Vector2.ZERO
 var shadow_search_timer: float = 0.0
+var shadow_slices: Array = []
+var npc_rigs: Array = []
+var world_time: float = 0.0
 var interactables: Array = []
 
 # Textures
@@ -89,7 +92,9 @@ func _process(delta: float) -> void:
 		if chapter_timer <= 0.0 and chapter_banner != null:
 			chapter_banner.visible = false
 
+	world_time += delta
 	player.movement_locked = dialogue_box.visible or padlock_panel.visible or modal_panel.visible
+	_update_npc_rigs()
 	_update_shadow_entity(delta)
 	_update_nearby_interactable()
 	_update_rain(delta)
@@ -107,6 +112,8 @@ func _load_room(room_id: String, spawn: Vector2) -> void:
 	door_cooldown = 0.45
 	interactables.clear()
 	rain_nodes.clear()
+	shadow_slices.clear()
+	npc_rigs.clear()
 	shadow_entity = null
 	shadow_state = "PATROL"
 	shadow_search_timer = 0.0
@@ -128,6 +135,8 @@ func _load_room(room_id: String, spawn: Vector2) -> void:
 		var row_str := str(rows[y])
 		for x in range(w):
 			var ch := row_str[x]
+			if ch == "_":
+				continue
 			var pos := Vector2((x + 0.5) * TS, (y + 0.5) * TS)
 			if ch == "#" or ch == "W":
 				_spawn_wall(pos, ch == "W")
@@ -196,6 +205,13 @@ func _spawn_wall(pos: Vector2, is_window: bool) -> void:
 		spr.scale = Vector2(float(TS) / maxf(1.0, float(tex_wall.get_width())), float(TS) / maxf(1.0, float(tex_wall.get_height())))
 	spr.modulate = Color(0.75, 0.84, 1.0) if is_window else Color(0.88, 0.82, 0.86)
 	world_root.add_child(spr)
+
+	# Bevel atas tipis agar dinding terlihat berdimensi
+	var cap := ColorRect.new()
+	cap.size = Vector2(TS, 7)
+	cap.position = pos + Vector2(-TS * 0.5, -TS * 0.5)
+	cap.color = Color(0.62, 0.72, 0.86, 0.36) if is_window else Color(0.32, 0.25, 0.28, 0.55)
+	world_root.add_child(cap)
 
 	var body := StaticBody2D.new()
 	body.collision_layer = 1
@@ -272,23 +288,54 @@ func _spawn_candle(pos: Vector2) -> void:
 
 
 func _spawn_prop(pos: Vector2, data: Dictionary) -> void:
-	var box := ColorRect.new()
-	box.size = Vector2(44, 44)
-	box.position = pos - Vector2(22, 22)
-	box.color = data["color"]
-	world_root.add_child(box)
+	var pid := str(data.get("id", ""))
+	if pid == "gar_well":
+		# Sumur batu bulat
+		var well := Polygon2D.new()
+		var wpts := PackedVector2Array()
+		for i in range(16):
+			var a := float(i) / 16.0 * TAU
+			wpts.append(Vector2(cos(a) * 24.0, sin(a) * 20.0))
+		well.polygon = wpts
+		well.color = Color(0.36, 0.40, 0.46)
+		well.position = pos
+		world_root.add_child(well)
+		var water := Polygon2D.new()
+		var in_pts := PackedVector2Array()
+		for i in range(14):
+			var a := float(i) / 14.0 * TAU
+			in_pts.append(Vector2(cos(a) * 16.0, sin(a) * 13.0))
+		water.polygon = in_pts
+		water.color = Color(0.14, 0.24, 0.36)
+		water.position = pos
+		world_root.add_child(water)
+	else:
+		var box_sz := Vector2(46, 38)
+		if pid.ends_with("mirror"):
+			box_sz = Vector2(30, 52)
+		elif pid.ends_with("bed") or pid.ends_with("altar") or pid.ends_with("piano"):
+			box_sz = Vector2(56, 38)
+		elif pid.ends_with("phone") or pid.ends_with("note") or pid.ends_with("clipping") or pid.ends_with("tape"):
+			box_sz = Vector2(32, 26)
+		elif pid.ends_with("clock"):
+			box_sz = Vector2(28, 44)
+		var box := ColorRect.new()
+		box.size = box_sz
+		box.position = pos - box_sz * 0.5
+		box.color = data["color"]
+		world_root.add_child(box)
 
-	var border := ReferenceRect.new()
-	border.size = Vector2(44, 44)
-	border.position = pos - Vector2(22, 22)
-	border.editor_only = false
-	border.border_color = Color(0.95, 0.88, 0.70, 0.65)
-	border.border_width = 2.0
-	world_root.add_child(border)
+		var border := ReferenceRect.new()
+		border.size = box_sz
+		border.position = pos - box_sz * 0.5
+		border.editor_only = false
+		border.border_color = Color(0.95, 0.88, 0.70, 0.65)
+		border.border_width = 2.0
+		world_root.add_child(border)
 
 	var lbl := Label.new()
 	lbl.text = str(data["label"])
-	lbl.position = pos + Vector2(-46, -42)
+	lbl.position = pos + Vector2(-46, -44)
 	lbl.custom_minimum_size = Vector2(92, 0)
 	lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	lbl.add_theme_font_size_override("font_size", 11)
@@ -307,11 +354,26 @@ func _spawn_npc(pos: Vector2, data: Dictionary) -> void:
 	sh.position = pos + Vector2(0, 12)
 	world_root.add_child(sh)
 
-	var spr := Sprite2D.new()
-	spr.texture = load(str(data["sprite"]))
-	spr.scale = Vector2(0.32, 0.32)
-	spr.position = pos + Vector2(0, -24)
-	world_root.add_child(spr)
+	var rig := Node2D.new()
+	rig.position = pos + Vector2(0, 10)
+	world_root.add_child(rig)
+	var tex: Texture2D = load(str(data["sprite"]))
+	var scale_val := 0.32
+	if tex != null:
+		var th := float(tex.get_height())
+		var spr := Sprite2D.new()
+		spr.texture = tex
+		spr.scale = Vector2(scale_val, scale_val)
+		spr.position = Vector2(0.0, -(th * 0.5) * scale_val)
+		rig.add_child(spr)
+
+		npc_rigs.append({
+			"rig": rig,
+			"spr": spr,
+			"base_y": rig.position.y,
+			"phase": float(npc_rigs.size()) * 1.4,
+			"floating": str(data.get("id", "")) == "r13_sari",
+		})
 
 	var lbl := Label.new()
 	lbl.text = str(data["label"])
@@ -323,6 +385,20 @@ func _spawn_npc(pos: Vector2, data: Dictionary) -> void:
 	world_root.add_child(lbl)
 
 
+func _update_npc_rigs() -> void:
+	for nr in npc_rigs:
+		var rig: Node2D = nr["rig"]
+		var ph: float = float(nr["phase"])
+		var t := world_time + ph
+		var breath := sin(t * 2.1)
+		rig.scale = Vector2(1.0 - breath * 0.012, 1.0 + breath * 0.022)
+		if bool(nr["floating"]):
+			rig.position.y = float(nr["base_y"]) + sin(t * 2.3) * 4.0
+			rig.rotation = sin(t * 1.7) * 0.035
+		else:
+			rig.rotation = sin(t * 1.15) * 0.018
+
+
 func _spawn_shadow_entity(pos: Vector2) -> void:
 	shadow_entity = Node2D.new()
 	shadow_entity.position = pos
@@ -331,6 +407,7 @@ func _spawn_shadow_entity(pos: Vector2) -> void:
 	shadow_dir = 1.0
 	shadow_state = "PATROL"
 	shadow_search_timer = 0.0
+	shadow_slices.clear()
 
 	var aura := PointLight2D.new()
 	aura.texture = _make_radial_texture(140)
@@ -339,13 +416,28 @@ func _spawn_shadow_entity(pos: Vector2) -> void:
 	aura.texture_scale = 1.25
 	shadow_entity.add_child(aura)
 
-	var spr := Sprite2D.new()
-	spr.texture = load("res://assets/sprites/sprite_shadow.png")
-	spr.scale = Vector2(0.36, 0.36)
-	spr.position = Vector2(0, -32)
-	shadow_entity.add_child(spr)
+	# 5 irisan kain/selubung bergerak bergelombang agar hantu hidup (tanpa bayangan lantai!)
+	var tex: Texture2D = load("res://assets/sprites/sprite_shadow.png")
+	if tex != null:
+		var tw := float(tex.get_width())
+		var th := float(tex.get_height())
+		var bands := 5
+		var bh := th / float(bands)
+		var sc := 0.36
+		for i in range(bands):
+			var sl := Sprite2D.new()
+			sl.texture = tex
+			sl.region_enabled = true
+			var y0 := floorf(float(i) * bh)
+			var y1 := minf(th, floorf(float(i + 1) * bh) + 2.0)
+			sl.region_rect = Rect2(0.0, y0, tw, maxf(1.0, y1 - y0))
+			sl.scale = Vector2(sc, sc)
+			var base_y := -(th - (y0 + (y1 - y0) * 0.5)) * sc + 12.0
+			sl.position = Vector2(0.0, base_y)
+			shadow_entity.add_child(sl)
+			shadow_slices.append({"spr": sl, "base_y": base_y, "idx": i})
 
-	# Cahaya pucat samar di bahu kiri sebagai petunjuk adanya arwah kedua (korban 2016 / Kirana)
+	# Cahaya pucat samar di bahu kiri sebagai petunjuk adanya kehadiran kedua (twist 2 entitas)
 	var twin_wisp := PointLight2D.new()
 	twin_wisp.texture = _make_radial_texture(64)
 	twin_wisp.color = Color(0.62, 0.90, 1.0)
@@ -427,6 +519,19 @@ func _update_shadow_entity(delta: float) -> void:
 			_shadow_move_towards(target, patrol_speed, delta)
 			if absf(shadow_entity.global_position.x - target_x) < 8.0:
 				shadow_dir *= -1.0
+
+	# Animasi gelombang kain/selubung hantu (lebih cepat & glitch saat mengejar)
+	var chasing := shadow_state == "CHASE"
+	for sl_info in shadow_slices:
+		var spr: Sprite2D = sl_info["spr"]
+		var idx: int = int(sl_info["idx"])
+		var t_norm := float(idx) / 4.0
+		var amp := (2.0 + t_norm * 7.5) * (1.5 if chasing else 1.0)
+		var wave_x := sin(world_time * (2.6 + t_norm * 0.9) - float(idx) * 0.85) * amp
+		if chasing and idx % 2 == 1:
+			wave_x += sin(world_time * 19.0 + float(idx) * 3.1) * 4.0
+		spr.position.x = wave_x
+		spr.position.y = float(sl_info["base_y"]) + sin(world_time * 1.6) * 4.5
 
 	# Kontak langsung tetap berbahaya, termasuk bila Raka bersembunyi di tempat yang terlalu dekat.
 	if GameState.is_hiding and shadow_entity.global_position.distance_to(player.global_position) < 48.0 and shadow_cooldown <= 0.0:
@@ -598,7 +703,10 @@ func _show_ending(ending_id: String) -> void:
 		body = "Raka menggenggam tangan Kak Sari untuk terakhir kalinya dan berpamitan dengan tulus. Fajar pucat akhirnya menyingsing di Penginapan Melati."
 	elif ending_id == "TRUE_TRUTH":
 		title = "ENDING: KEBENARAN SEJATI (TRUE)"
-		body = "Dengan Pita Merah, Foto Ulang Tahun, Laporan 2023, dan Jimat Melati, cermin retak 2016–2023 hancur menjadi kelopak melati hangat!\n\nArwah Kirana berpamitan lega pada Ibu Ratna. Pak Darmo dan Naya akhirnya bebas keluar ke fajar baru. Di dunia nyata, Kak Sari terbangun dengan tenang.\n\nJam dinding pun kembali bergerak: 02:15."
+		body = "Dengan Pita Merah, Foto Ulang Tahun, Laporan 2023, dan Jimat Melati, cermin retak 2016–2023 akhirnya kehilangan suaranya.\n\nPeringatan Arman sejak 2016 tidak lagi terkubur, sementara Pak Darmo, Naya, dan Ibu Ratna terbebas dari malam yang sama. Di dunia nyata, Kak Sari terbangun dengan tenang.\n\nJam dinding pun kembali bergerak: 02:15."
+	elif ending_id == "SECRET":
+		title = "ENDING: TAMU TERAKHIR (SECRET)"
+		body = "Di antara pecahan cermin, kau memanggil nama tamu yang selama ini disembunyikan arsip: Arman.\n\nSejak 2016 ia meninggalkan jejak di sumur dan kliping tua agar tak ada lagi yang tertipu oleh kaca itu. Kini bagian terakhir ingatannya terlepas bersama harum melati pagi.\n\nJam dinding bergeser tenang ke 02:15. Tidak ada lagi ketukan dari balik cermin."
 	_open_modal(title, body, true)
 
 

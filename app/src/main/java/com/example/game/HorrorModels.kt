@@ -109,6 +109,8 @@ enum class StoryFlag {
     ARCHIVE_VISITED,
     MET_RATNA_GARDEN,
     RATNA_CONFESSED,
+    ARMAN_ARCHIVE_FOUND,
+    ARMAN_WARNING_FOUND,
 }
 
 enum class ItemId(
@@ -226,7 +228,16 @@ enum class EndingType(
         code = "ENDING C • SEJATI",
         title = "Kebenaran Sejati",
         subtitle = "Kutukan 2016–2023 hancur selamanya",
-        epilogue = "Pita Merah, Foto Ulang Tahun, Laporan 2023, dan Jimat Melati berpendar keemasan saat kau menolak sosok tanpa bayangan di balik cermin.\n\nCermin retak 2016–2023 pecah menjadi kelopak melati hangat. Arwah Kirana berpamitan lega pada Ibu Ratna, sementara Pak Darmo dan Naya akhirnya bebas melangkah ke fajar baru.\n\nDi dunia nyata, Kak Sari terbangun dengan senyum tenang.\n\nJam dinding pun kembali bergerak: 02:15.",
+        epilogue = "Pita Merah, Foto Ulang Tahun, Laporan 2023, dan Jimat Melati berpendar hangat saat kau menolak sosok tanpa bayangan di balik cermin.\n\nCermin retak itu akhirnya kehilangan suaranya. Peringatan Arman sejak 2016 tidak lagi terkubur, sementara Pak Darmo, Naya, dan Ibu Ratna terbebas dari malam yang sama.\n\nDi dunia nyata, Kak Sari terbangun dengan tenang.\n\nJam dinding pun kembali bergerak: 02:15.",
+        isGood = true,
+        portrait = PortraitId.RAKA,
+    ),
+    SECRET(
+        id = "ending_d",
+        code = "ENDING D • RAHASIA",
+        title = "Tamu Terakhir",
+        subtitle = "Peringatan Arman akhirnya didengar",
+        epilogue = "Di antara pecahan cermin, kau tidak hanya menolak sang peniru—kau memanggil nama tamu yang selama ini disembunyikan arsip: Arman.\n\nSejak 2016 ia mencoba meninggalkan jejak di sumur dan kliping tua agar tak ada lagi yang tertipu oleh kaca itu. Kini bagian terakhir ingatannya terlepas bersama harum melati pagi.\n\nDi luar jendela, jarum jam bergeser tenang ke 02:15. Tidak ada lagi ketukan dari balik cermin.",
         isGood = true,
         portrait = PortraitId.RAKA,
     ),

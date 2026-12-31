@@ -53,6 +53,12 @@ fun HorrorCanvas(
             wall = ImageBitmap.imageResource(res, R.drawable.img_tex_wall),
             stone = ImageBitmap.imageResource(res, R.drawable.img_tex_stone),
             spriteRaka = ImageBitmap.imageResource(res, R.drawable.img_sprite_raka),
+            spriteRakaFront1 = ImageBitmap.imageResource(res, R.drawable.img_sprite_raka_front_1),
+            spriteRakaFront2 = ImageBitmap.imageResource(res, R.drawable.img_sprite_raka_front_2),
+            spriteRakaSide1 = ImageBitmap.imageResource(res, R.drawable.img_sprite_raka_side_1),
+            spriteRakaSide2 = ImageBitmap.imageResource(res, R.drawable.img_sprite_raka_side_2),
+            spriteRakaBack1 = ImageBitmap.imageResource(res, R.drawable.img_sprite_raka_back_1),
+            spriteRakaBack2 = ImageBitmap.imageResource(res, R.drawable.img_sprite_raka_back_2),
             spriteSari = ImageBitmap.imageResource(res, R.drawable.img_sprite_sari),
             spriteShadow = ImageBitmap.imageResource(res, R.drawable.img_sprite_shadow),
             spriteDarmo = ImageBitmap.imageResource(res, R.drawable.img_sprite_darmo),
@@ -298,49 +304,123 @@ fun HorrorCanvas(
             }
         }
 
-        // 6. Redesigned hand-painted anime chibi Player sprite (Raka)
+        // 6. Articulated multi-part Player sprite (Raka) with stepping legs, footstep puffs & swinging lantern
         if (!engine.isHiding) {
+            val pxCenter = offsetX + engine.playerX * tileSize
+            val footYBase = offsetY + engine.playerY * tileSize + tileSize * 0.34f
             val bob = engine.getWalkBob() * tileSize
-            val tilt = if (engine.isMoving) sin(engine.walkAnimPhase) * 4.2f else 0f
-            val breathe = sin(time * 2.5f) * tileSize * 0.02f
+            val tilt = when {
+                !engine.isMoving -> 0f
+                engine.playerDir == Direction.LEFT -> -3.6f
+                engine.playerDir == Direction.RIGHT -> 3.6f
+                else -> sin(engine.walkAnimPhase) * 3.0f
+            }
+
+            // Footstep dust puffs (or rain splash rings in outdoor garden) while walking
+            if (engine.isMoving && graphicsQuality != GraphicsQuality.LOW) {
+                val puffColor = if (room.isOutdoorRain) Color(0xFFB8E2FF) else Color(0xFFCBB9A4)
+                for (footIdx in 0..1) {
+                    val phase = (engine.walkAnimPhase * 0.5f + footIdx * 1.57f) % 3.14159f
+                    val pFrac = phase / 3.14159f
+                    val side = if (footIdx == 0) -1f else 1f
+                    val dx = -when (engine.playerDir) {
+                        Direction.RIGHT -> tileSize * 0.24f * pFrac
+                        Direction.LEFT -> -tileSize * 0.24f * pFrac
+                        else -> side * tileSize * 0.14f
+                    }
+                    val dy = -when (engine.playerDir) {
+                        Direction.DOWN -> tileSize * 0.18f * pFrac
+                        Direction.UP -> -tileSize * 0.14f * pFrac
+                        else -> -tileSize * 0.06f * pFrac
+                    }
+                    if (room.isOutdoorRain) {
+                        drawCircle(
+                            color = puffColor.copy(alpha = (1f - pFrac) * 0.42f),
+                            radius = (tileSize * (0.08f + pFrac * 0.24f)).coerceAtLeast(1f),
+                            center = Offset(pxCenter + dx, footYBase - tileSize * 0.04f + dy),
+                            style = Stroke(width = 1.4f),
+                        )
+                    } else {
+                        drawCircle(
+                            color = puffColor.copy(alpha = (1f - pFrac) * 0.30f),
+                            radius = (tileSize * (0.05f + pFrac * 0.11f)).coerceAtLeast(1f),
+                            center = Offset(pxCenter + dx, footYBase - tileSize * 0.05f + dy),
+                        )
+                    }
+                }
+            }
+
+            val (rakaBitmap, rakaFlipX) = selectRakaFrame(
+                textures = textures,
+                dir = engine.playerDir,
+                isMoving = engine.isMoving,
+                walkPhase = engine.walkAnimPhase,
+            )
+
             drawCharacterBitmap(
-                bitmap = textures.spriteRaka,
-                cx = offsetX + engine.playerX * tileSize,
-                footY = offsetY + engine.playerY * tileSize + tileSize * 0.34f + bob,
-                targetH = tileSize * 1.44f + breathe,
-                flipX = engine.playerDir == Direction.RIGHT,
-                tiltDeg = tilt,
+                bitmap = rakaBitmap,
+                cx = pxCenter,
+                footY = footYBase + bob,
+                targetH = tileSize * 1.44f,
+                flipX = rakaFlipX,
+                tiltDeg = tilt * 0.65f,
                 auraColor = if (engine.lanternBright) LanternGlow.copy(alpha = 0.24f) else LanternAmber.copy(alpha = 0.10f),
                 auraRadius = tileSize * 0.90f,
+                isMoving = engine.isMoving,
+                walkPhase = engine.walkAnimPhase,
+                idleTime = time,
+            )
+
+            // Live brass lantern glow aligned with the exact hand position of each directional frame
+            val lanternSwing = if (engine.isMoving) sin(engine.walkAnimPhase) * tileSize * 0.04f else sin(time * 2.2f) * tileSize * 0.015f
+            val lx = pxCenter + when (engine.playerDir) {
+                Direction.LEFT -> -tileSize * 0.48f
+                Direction.RIGHT -> tileSize * 0.48f
+                Direction.UP -> tileSize * 0.34f
+                Direction.DOWN -> -tileSize * 0.34f
+            } + lanternSwing
+            val ly = footYBase - tileSize * when (engine.playerDir) {
+                Direction.LEFT, Direction.RIGHT -> if (engine.isMoving) 0.46f else 0.41f
+                else -> 0.40f
+            } + bob * 0.7f + sin(time * 3.8f) * tileSize * 0.02f
+            val lRad = (tileSize * (if (engine.lanternBright) 0.56f else 0.28f)).coerceAtLeast(8f)
+            drawCircle(
+                brush = Brush.radialGradient(
+                    colors = listOf(
+                        LanternGlow.copy(alpha = if (engine.lanternBright) 0.42f else 0.16f),
+                        Color.Transparent,
+                    ),
+                    center = Offset(lx, ly),
+                    radius = lRad,
+                ),
+                radius = lRad,
+                center = Offset(lx, ly),
+            )
+            drawCircle(
+                color = if (engine.lanternBright) Color(0xFFFFF0C8) else LanternAmber.copy(alpha = 0.75f),
+                radius = tileSize * 0.05f,
+                center = Offset(lx, ly),
             )
         }
 
-        // 7. Redesigned Shadow Entity in corridor (shadowless per Pak Darmo's warning + faint 2016 spirit wisp)
+        // 7. Undulating multi-slice Shadow Entity (shadowless per Pak Darmo's warning + faint 2016 spirit wisp)
         if (engine.entity.visibleAlpha > 0.02f && room.id == RoomId.HALL) {
-            val jitterScale = when {
-                engine.entity.chasing -> 6.5f
-                engine.entity.searching -> 4.2f
-                else -> 2.2f
-            }
-            val jitterX = sin(engine.entity.glitchPhase * 4.5f) * jitterScale
-            val floatY = sin(engine.entity.glitchPhase * 1.6f) * tileSize * 0.11f
+            val jitterX = sin(engine.entity.glitchPhase * 4.5f) * (if (engine.entity.chasing) 6.5f else 2.2f)
+            val floatY = sin(engine.entity.glitchPhase * 1.6f) * tileSize * 0.12f
             val ex = offsetX + engine.entity.x * tileSize + jitterX
             val ey = offsetY + engine.entity.y * tileSize + tileSize * 0.36f + floatY
-            drawCharacterBitmap(
+            drawGhostSegmentedBitmap(
                 bitmap = textures.spriteShadow,
                 cx = ex,
                 footY = ey,
                 targetH = tileSize * 1.62f,
                 alpha = engine.entity.visibleAlpha,
-                auraColor = BloodCrimson.copy(alpha = when {
-                    engine.entity.chasing -> 0.45f
-                    engine.entity.searching -> 0.34f
-                    else -> 0.22f
-                }),
-                auraRadius = tileSize * 1.25f,
-                drawFloorShadow = false,
+                glitchPhase = engine.entity.glitchPhase,
+                chasing = engine.entity.chasing,
+                auraColor = BloodCrimson.copy(alpha = if (engine.entity.chasing) 0.46f else 0.24f),
+                auraRadius = tileSize * 1.30f,
             )
-            // Subtle icy-cyan flicker hinting at the second spirit (Kirana / 2016 victim) trailing behind
+            // Subtle icy-cyan flicker hinting at the second presence trailing behind
             val wispX = ex - tileSize * 0.56f + sin(time * 2.1f) * tileSize * 0.08f
             val wispY = ey - tileSize * 1.05f + sin(time * 2.9f + 1.2f) * tileSize * 0.10f
             val wispA = (0.38f + 0.18f * sin(time * 3.4f)) * engine.entity.visibleAlpha
