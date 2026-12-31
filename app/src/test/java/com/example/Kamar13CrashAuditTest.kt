@@ -112,6 +112,55 @@ class Kamar13CrashAuditTest {
         assertEquals(RoomId.HALL, engine.currentRoomId)
     }
 
+
+    @Test
+    fun `secret ending requires both Arman clues and all four keepsakes`() {
+        val allKeepsakes = setOf(
+            ItemId.RED_RIBBON,
+            ItemId.FAMILY_PHOTO,
+            ItemId.MEDICAL_FILE,
+            ItemId.JASMINE_CHARM,
+        )
+        val withoutArmanClues = StoryScript.inspect(
+            "r13_sari",
+            flags = setOf(StoryFlag.ROOM13_UNLOCKED, StoryFlag.MEDICAL_READ),
+            items = allKeepsakes,
+        )
+        assertEquals(3, withoutArmanClues.last().choices.size)
+
+        val withOnlyOneClue = StoryScript.inspect(
+            "r13_sari",
+            flags = setOf(
+                StoryFlag.ROOM13_UNLOCKED,
+                StoryFlag.MEDICAL_READ,
+                StoryFlag.ARMAN_ARCHIVE_FOUND,
+            ),
+            items = allKeepsakes,
+        )
+        assertEquals(3, withOnlyOneClue.last().choices.size)
+
+        val secretUnlocked = StoryScript.inspect(
+            "r13_sari",
+            flags = setOf(
+                StoryFlag.ROOM13_UNLOCKED,
+                StoryFlag.MEDICAL_READ,
+                StoryFlag.ARMAN_ARCHIVE_FOUND,
+                StoryFlag.ARMAN_WARNING_FOUND,
+            ),
+            items = allKeepsakes,
+        )
+        assertEquals(4, secretUnlocked.last().choices.size)
+        assertEquals(EndingType.SECRET, secretUnlocked.last().choices.last().nextAction.let {
+            (it as com.example.game.DialogueAction.TriggerEnding).ending
+        })
+        assertTrue(
+            StoryScript.computeJournalEntries(
+                setOf(StoryFlag.ARMAN_ARCHIVE_FOUND, StoryFlag.ARMAN_WARNING_FOUND),
+                emptySet(),
+            ).any { it.title.contains("Peringatan dari Sumur") }
+        )
+    }
+
     @Test
     fun `verify padlock code and finale dialogue choices`() {
         val finaleTrue = StoryScript.inspect(
