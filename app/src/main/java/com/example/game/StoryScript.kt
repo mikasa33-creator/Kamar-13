@@ -18,7 +18,7 @@ object StoryScript {
             timestamp = "DETIK TERAKHIR • 02:14",
             title = "Satu Keputusan",
             speaker = Speaker.SARI,
-            text = "\"Raka! Pegang tanganku—jendelanya sudah terbuka! Jangan pedulikan tas itu, cepat keluar bersamaku!\"",
+            text = "\"Raka! Pegang tanganku—jendelanya sudah terbuka!\" Pintu besi roboh memutus jalan mereka. Raka mendorong Sari melewati jendela agar kakaknya selamat, lalu tertinggal di dalam kamar.",
             portrait = PortraitId.SARI,
             backdrop = PrologueBackdrop.FLASHBACK_MIRROR,
             sfx = "heartbeat",
@@ -327,7 +327,7 @@ object StoryScript {
         "lib_books" -> listOf(
             DialogueLine(
                 speaker = Speaker.NOTE,
-                text = "Kliping koran lama tahun 2016: \"Penginapan Melati ditutup sementara setelah tamu Kamar 13 ditemukan wafat dalam keadaan memegang cermin retak.\"",
+                text = "Kliping koran lama tahun 2016: Arman, tamu Kamar 13, ditemukan meninggal sambil menggenggam cermin retak. Catatan di balik kliping menyebut laporan petugas tentang pantulan yang bergerak sendiri.",
             ),
             DialogueLine(
                 speaker = Speaker.RAKA,
@@ -596,7 +596,7 @@ object StoryScript {
                 ),
                 DialogueLine(
                     speaker = Speaker.RAKA,
-                    text = "Sosok bertopeng itu mulai berkeliaran di luar! Aku bisa meredupkan Lentera atau sembunyi di lemari saat ia mendekat.",
+                    text = "Sosok bertopeng itu mulai berkeliaran di luar! Ia meniru suara, tetapi tidak selalu mengingat detail kecil. Aku bisa meredupkan Lentera atau sembunyi di lemari saat ia mendekat.",
                 ),
             )
         } else {
