@@ -3,6 +3,7 @@ package com.example
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
+import com.example.game.EndingType
 import com.example.game.GameScreen
 import com.example.game.HorrorEngine
 import com.example.game.ItemId
