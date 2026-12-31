@@ -76,6 +76,8 @@ func _ready() -> void:
 	center.add_child(end_count)
 
 	_build_prologue_overlay()
+	get_viewport().size_changed.connect(_apply_responsive_layout)
+	_apply_responsive_layout()
 
 
 func _on_start_pressed() -> void:
@@ -122,11 +124,17 @@ func _build_prologue_overlay() -> void:
 	prologue_portrait.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	box.add_child(prologue_portrait)
 
+	var prologue_scroll := ScrollContainer.new()
+	prologue_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	prologue_scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	prologue_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	box.add_child(prologue_scroll)
+
 	prologue_text = Label.new()
 	prologue_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	prologue_text.custom_minimum_size = Vector2(0, 140)
+	prologue_text.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	prologue_text.add_theme_font_size_override("font_size", 22)
-	box.add_child(prologue_text)
+	prologue_scroll.add_child(prologue_text)
 
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 12)
@@ -167,3 +175,39 @@ func _on_next_slide() -> void:
 		get_tree().change_scene_to_file("res://scenes/main.tscn")
 	else:
 		_render_slide()
+
+
+func _apply_responsive_layout() -> void:
+	var viewport_size := get_viewport_rect().size
+	if viewport_size.x <= 0.0 or viewport_size.y <= 0.0:
+		return
+	var landscape := viewport_size.x > viewport_size.y
+	var margin_x := clampf(viewport_size.x * 0.04, 14.0, 32.0)
+
+	# Keep the title group inside the safe viewport in either orientation.
+	var title_w := minf(560.0, viewport_size.x - margin_x * 2.0)
+	var title_h := minf(460.0, viewport_size.y - 28.0)
+	var center := get_child(2) as VBoxContainer
+	if center != null:
+		center.anchor_left = 0.5
+		center.anchor_right = 0.5
+		center.anchor_top = 0.5
+		center.anchor_bottom = 0.5
+		center.offset_left = -title_w * 0.5
+		center.offset_right = title_w * 0.5
+		center.offset_top = -title_h * 0.5
+		center.offset_bottom = title_h * 0.5
+
+	if prologue_panel != null:
+		var panel_w := minf(680.0, viewport_size.x - margin_x * 2.0)
+		var panel_h := minf(viewport_size.y - 2.0 * margin_x, 700.0)
+		prologue_panel.anchor_left = 0.5
+		prologue_panel.anchor_right = 0.5
+		prologue_panel.anchor_top = 0.5
+		prologue_panel.anchor_bottom = 0.5
+		prologue_panel.offset_left = -panel_w * 0.5
+		prologue_panel.offset_right = panel_w * 0.5
+		prologue_panel.offset_top = -panel_h * 0.5
+		prologue_panel.offset_bottom = panel_h * 0.5
+		prologue_portrait.custom_minimum_size = Vector2(120.0, 120.0) if landscape else Vector2(180.0, 180.0)
+		prologue_text.add_theme_font_size_override("font_size", 18 if landscape else 22)

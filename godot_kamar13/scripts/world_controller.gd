@@ -71,6 +71,8 @@ func _ready() -> void:
 	add_child(player)
 
 	_build_hud()
+	get_viewport().size_changed.connect(_apply_responsive_layout)
+	_apply_responsive_layout()
 	_load_room(GameState.current_room, GameState.spawn_tile)
 	GameState.state_changed.connect(_refresh_hud)
 
@@ -892,10 +894,17 @@ func _build_hud() -> void:
 	dlg_speaker.add_theme_color_override("font_color", Color(1.0, 0.80, 0.45))
 	dv.add_child(dlg_speaker)
 
+	var dialogue_scroll := ScrollContainer.new()
+	dialogue_scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	dialogue_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	dialogue_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	dv.add_child(dialogue_scroll)
+
 	dlg_text = Label.new()
 	dlg_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	dlg_text.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	dlg_text.add_theme_font_size_override("font_size", 18)
-	dv.add_child(dlg_text)
+	dialogue_scroll.add_child(dlg_text)
 
 	dlg_choices = VBoxContainer.new()
 	dv.add_child(dlg_choices)
@@ -937,7 +946,8 @@ func _build_hud() -> void:
 
 	modal_body = Label.new()
 	modal_body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	modal_body.custom_minimum_size = Vector2(520, 0)
+	modal_body.custom_minimum_size = Vector2(0, 0)
+	modal_body.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	modal_body.add_theme_font_size_override("font_size", 18)
 	scroll.add_child(modal_body)
 
@@ -1033,3 +1043,63 @@ func _make_radial_texture(size: int) -> ImageTexture:
 			var a := clampf(pow(1.0 - clampf(d, 0.0, 1.0), 1.9), 0.0, 1.0)
 			img.set_pixel(x, y, Color(1.0, 1.0, 1.0, a))
 	return ImageTexture.create_from_image(img)
+
+
+# Adapt UI panels to the actual viewport instead of assuming portrait dimensions.
+func _apply_responsive_layout() -> void:
+	if hud_layer == null:
+		return
+	var viewport_size := get_viewport_rect().size
+	if viewport_size.x <= 0.0 or viewport_size.y <= 0.0:
+		return
+	var landscape := viewport_size.x > viewport_size.y
+	var margin_x := clampf(viewport_size.x * 0.035, 12.0, 28.0)
+
+	if dialogue_box != null:
+		dialogue_box.anchor_left = 0.0
+		dialogue_box.anchor_right = 1.0
+		dialogue_box.anchor_top = 1.0
+		dialogue_box.anchor_bottom = 1.0
+		dialogue_box.offset_left = margin_x
+		dialogue_box.offset_right = -margin_x
+		if landscape:
+			dialogue_box.offset_top = -minf(230.0, viewport_size.y * 0.65)
+			dialogue_box.offset_bottom = -10.0
+			dlg_portrait.custom_minimum_size = Vector2(82.0, 82.0)
+			dlg_speaker.add_theme_font_size_override("font_size", 17)
+			dlg_text.add_theme_font_size_override("font_size", 16)
+			dlg_next_btn.custom_minimum_size = Vector2(112.0, 40.0)
+		else:
+			dialogue_box.offset_top = -480.0
+			dialogue_box.offset_bottom = -220.0
+			dlg_portrait.custom_minimum_size = Vector2(116.0, 116.0)
+			dlg_speaker.add_theme_font_size_override("font_size", 20)
+			dlg_text.add_theme_font_size_override("font_size", 18)
+			dlg_next_btn.custom_minimum_size = Vector2(120.0, 44.0)
+
+	if modal_panel != null:
+		var panel_w := minf(viewport_size.x - 2.0 * margin_x, 620.0)
+		var panel_h := minf(viewport_size.y - 2.0 * margin_x, 640.0)
+		modal_panel.anchor_left = 0.5
+		modal_panel.anchor_right = 0.5
+		modal_panel.anchor_top = 0.5
+		modal_panel.anchor_bottom = 0.5
+		modal_panel.offset_left = -panel_w * 0.5
+		modal_panel.offset_right = panel_w * 0.5
+		modal_panel.offset_top = -panel_h * 0.5
+		modal_panel.offset_bottom = panel_h * 0.5
+		modal_body.custom_minimum_size = Vector2(0.0, 0.0)
+
+	if padlock_panel != null:
+		var lock_w := minf(400.0, viewport_size.x - 2.0 * margin_x)
+		var lock_h := minf(480.0, viewport_size.y - 2.0 * margin_x)
+		padlock_panel.anchor_left = 0.5
+		padlock_panel.anchor_right = 0.5
+		padlock_panel.anchor_top = 0.5
+		padlock_panel.anchor_bottom = 0.5
+		padlock_panel.offset_left = -lock_w * 0.5
+		padlock_panel.offset_right = lock_w * 0.5
+		padlock_panel.offset_top = -lock_h * 0.5
+		padlock_panel.offset_bottom = lock_h * 0.5
+		for child in padlock_panel.find_children("*", "Button", true, false):
+			child.custom_minimum_size = Vector2(minf(105.0, (lock_w - 48.0) / 3.0), 48.0)
