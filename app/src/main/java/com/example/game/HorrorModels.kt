@@ -102,6 +102,8 @@ enum class StoryFlag {
     DOLL_SEEN,
     HALL_NOTE_READ,
     TAPE_PLAYED,
+    ARMAN_ARCHIVE_FOUND,
+    ARMAN_WARNING_FOUND,
 }
 
 enum class ItemId(
@@ -220,6 +222,15 @@ enum class EndingType(
         title = "Kebenaran Sejati",
         subtitle = "Kutukan Penginapan Melati hancur selamanya",
         epilogue = "Pita Merah dan Jimat Melati berpendar keemasan saat kau menolak suara palsu di balik cermin.\n\nSosok peniru itu terurai menjadi kelopak melati hangat—membebaskan roh penghuni lama, Pak Darmo, Naya, dan Ibu Ratna dari malam 02:14.\n\nDi dunia nyata, Kak Sari terbangun dari mimpi buruk tiga tahun itu sambil tersenyum tenang.\n\nJam dinding pun kembali bergerak: 02:15.",
+        isGood = true,
+        portrait = PortraitId.RAKA,
+    ),
+    SECRET(
+        id = "ending_secret",
+        code = "ENDING D • RAHASIA",
+        title = "Tamu Terakhir",
+        subtitle = "Peringatan Arman akhirnya didengar",
+        epilogue = "Di balik lapisan terakhir cermin, Raka menemukan catatan Arman: ia telah mencoba memperingatkan setiap tamu, tetapi suaranya selalu ditiru oleh sesuatu yang bersembunyi di dalam kaca.\n\nKetika nama Arman disebut dan semua bukti disatukan, pantulan itu berhenti bergerak. Untuk pertama kalinya, cermin hanya memantulkan ruangan kosong.\n\nRaka tidak menghapus masa lalu. Ia memastikan kisah Arman tidak lagi dikubur bersama rahasia penginapan. Di luar, jam bergerak melewati 02:15.",
         isGood = true,
         portrait = PortraitId.RAKA,
     ),
