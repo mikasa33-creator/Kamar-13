@@ -9,14 +9,14 @@ object StoryScript {
             timestamp = "MALAM KEBAKARAN • 14 OKT 2023",
             title = "Dua Bersaudara",
             speaker = Speaker.NARRATOR,
-            text = "Raka (19) dan kakaknya, Sari (23), menginap di Penginapan Melati untuk merayakan ulang tahun Raka. Tepat pukul 02:14 dini hari, kebakaran hebat melanda lorong atas.",
+            text = "Raka (19) dan kakaknya, Sari (23), menginap di Penginapan Melati untuk merayakan ulang tahun Raka. Tepat pukul 02:14, kebakaran melanda lantai atas—waktu yang sama ketika cermin Kamar 13 pertama kali memantulkan sesuatu yang tidak berada di ruangan.",
             portrait = PortraitId.NONE,
             backdrop = PrologueBackdrop.RAIN_HALL,
             sfx = "thunder",
         ),
         PrologueSlide(
             timestamp = "DETIK TERAKHIR • 02:14",
-            title = "Pintu yang Terkunci",
+            title = "Satu Keputusan",
             speaker = Speaker.SARI,
             text = "\"Raka! Pegang tanganku—jendelanya sudah terbuka! Jangan pedulikan tas itu, cepat keluar bersamaku!\"",
             portrait = PortraitId.SARI,
@@ -110,7 +110,7 @@ object StoryScript {
             entries.add(
                 JournalEntry(
                     title = "02. Kesaksian Pak Darmo",
-                    body = "Penjaga malam tua di Kamar 01 bilang sejak kebakaran 2023, waktu di penginapan tak pernah melewati pukul 02:14. Ia memintaku mengecek Buku Tamu dan bertanya pada Naya di Kamar 04.",
+                    body = "Pak Darmo mengaku tetap berjaga karena pernah berjanji kepada Sari untuk menjaga penginapan tetap terkunci pada malam peringatan. Ia tahu Raka meninggal, tetapi takut menyebutkannya sebelum Raka menemukan bukti sendiri.",
                 )
             )
         }
@@ -126,7 +126,7 @@ object StoryScript {
             entries.add(
                 JournalEntry(
                     title = "04. Kronologi Menurut Naya",
-                    body = "Naya (jurnalis di Kamar 04) menjelaskan bahwa kebakaran 2023 membuat listrik padam dan mengunci arsip. Ia juga menyebut ada penghuni lama yang meninggal di Kamar 13 bertahun-tahun sebelum kami datang.",
+                    body = "Naya adalah jurnalis lepas yang menyelidiki kejanggalan laporan kebakaran 2023 setelah menemukan arsip 2016 yang dihapus dari katalog. Ia mengunci diri di penginapan saat mencari bukti, lalu menyadari bahwa tempat itu tidak membiarkannya pergi.",
                 )
             )
         }
@@ -304,11 +304,11 @@ object StoryScript {
                 ),
                 DialogueLine(
                     speaker = Speaker.RATNA,
-                    text = "\"Sepuluh tahun sebelum kalian datang, seorang tamu meninggal sendirian di Kamar 13 karena tak seorang pun menengoknya. Kesepian itu berubah menjadi kutukan.\"",
+                    text = "\"Pada 2016, seorang tamu bernama Arman ditemukan meninggal di Kamar 13 sambil menggenggam cermin retak. Aku dulu mengira arwahnya mengganggu penginapan. Aku salah: ada sesuatu yang lebih tua memakai cermin itu sebagai jalan untuk meniru orang yang dirindukan.\"",
                 ),
                 DialogueLine(
                     speaker = Speaker.RATNA,
-                    text = "\"Peniru itu memakan rasa rindu. Ia menyamar menjadi suara orang yang paling kita cintai supaya kita tak pernah mau melepaskan malam ini.\"",
+                    text = "\"Entitas itu bukan arwah Arman. Ia mempelajari suara, kebiasaan, dan kenangan orang yang dirindukan korbannya. Arman justru meninggalkan tanda peringatan di balik cermin. Jangan percaya suara hanya karena terdengar akrab.\"",
                 ),
                 DialogueLine(
                     speaker = Speaker.RATNA,
@@ -793,7 +793,7 @@ object StoryScript {
             ),
             DialogueLine(
                 speaker = Speaker.WHISPER,
-                text = "Pantulan air memperlihatkan bayangan seorang pria kesepian yang dulu tinggal lama di Kamar 13—sumber kutukan penginapan ini.",
+                text = "Pantulan air memperlihatkan seorang pria dengan name tag ARMAN. Ia mengangkat satu jari ke bibir, lalu menunjuk ke arah cermin di bangunan utama. Bukan ancaman—lebih mirip peringatan.",
                 glitch = true,
                 sfx = "twist",
             ),
@@ -845,7 +845,7 @@ object StoryScript {
         "r13_mirror" -> listOf(
             DialogueLine(
                 speaker = Speaker.NARRATOR,
-                text = "Cermin oval retak dikelilingi melati layu. Di dalamnya terpantul Kamar 13 yang hangat sebelum kebakaran 2023.",
+                text = "Cermin oval retak dikelilingi melati layu. Di dalamnya terpantul Kamar 13 pada malam 14 Oktober 2023. Jam di pantulan menunjukkan 02:14, tetapi jarumnya bergerak mundur setiap kali kau berkedip.",
                 showMirrorArt = true,
             ),
         )
@@ -886,7 +886,7 @@ object StoryScript {
             ),
             DialogueLine(
                 speaker = Speaker.SARI,
-                text = "\"Raka... akhirnya kau mengingat semuanya. Tiga tahun aku berdoa supaya jiwamu tak lagi terperangkap oleh suara palsu di kamar ini.\"",
+                text = "\"Raka... akhirnya kau mengingat semuanya. Tiga tahun aku datang setiap 14 Oktober. Aku tahu kamu belum bisa mengingat malam itu, dan aku takut sesuatu di cermin memakai suaraku untuk menahanmu.\"",
                 showMirrorArt = true,
             ),
             DialogueLine(
