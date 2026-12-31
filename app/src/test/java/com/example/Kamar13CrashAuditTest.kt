@@ -114,6 +114,47 @@ class Kamar13CrashAuditTest {
     }
 
 
+
+    @Test
+    fun `entity investigates the last place seen when Raka hides`() {
+        val engine = HorrorEngine()
+        val flags = setOf(StoryFlag.BRASS_KEY_TAKEN)
+        engine.restoreCheckpoint(
+            roomId = RoomId.HALL,
+            x = 8.5f,
+            y = 4.0f,
+            lanternOn = true,
+            flags = flags,
+        )
+        // Put the already-active entity within its normal lantern detection range.
+        engine.entity.x = 12.5f
+        engine.entity.y = 4.0f
+        var caughtCount = 0
+        engine.onCaught = { caughtCount++ }
+
+        engine.step(0.05f, canMove = true, flags = flags)
+        assertTrue("The entity should notice Raka before he hides", engine.entity.chasing)
+
+        engine.setHiding(true)
+        engine.step(0.05f, canMove = true, flags = flags)
+        assertTrue("Hiding should start an investigation, not instantly reset the entity", engine.entity.searching)
+        assertTrue("The entity should stop its direct chase while searching", !engine.entity.chasing)
+
+        // Briefly emerge: if the entity is still close enough, it reacquires the player.
+        engine.setHiding(false)
+        engine.step(0.05f, canMove = true, flags = flags)
+        assertTrue("Leaving cover nearby should let the entity reacquire Raka", engine.entity.chasing)
+
+        engine.setHiding(true)
+        engine.step(0.05f, canMove = true, flags = flags)
+        assertTrue(engine.entity.searching)
+
+        // It reaches the last known position, waits, then resumes its corridor patrol.
+        repeat(180) { engine.step(0.05f, canMove = true, flags = flags) }
+        assertTrue("The search should eventually end", !engine.entity.searching)
+        assertEquals("Raka remains safe while hidden", 0, caughtCount)
+    }
+
     @Test
     fun `secret ending requires both Arman clues and all four keepsakes`() {
         val allKeepsakes = setOf(

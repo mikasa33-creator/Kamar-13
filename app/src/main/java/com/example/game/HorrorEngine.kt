@@ -64,6 +64,9 @@ class HorrorEngine(
     private var pendingDoor: DoorLink? = null
     private var transitionDir: Int = 0 // 1 = fade out, -1 = fade in
     private var caughtFired: Boolean = false
+    private var lastSeenPlayerX: Float = 8.5f
+    private var lastSeenPlayerY: Float = 5.0f
+    private var searchTimer: Float = 0f
 
     private val moveSpeed = 3.25f
     private val playerRadius = 0.28f
@@ -131,6 +134,10 @@ class HorrorEngine(
         dangerLevel = 0f
         entity.active = false
         entity.chasing = false
+        entity.searching = false
+        searchTimer = 0f
+        lastSeenPlayerX = playerX
+        lastSeenPlayerY = playerY
         entity.visibleAlpha = 0f
         entity.x = 2.6f
         entity.y = 5.0f
@@ -150,6 +157,10 @@ class HorrorEngine(
         entity.y = 5.0f
         entity.dir = 1f
         entity.chasing = false
+        entity.searching = false
+        searchTimer = 0f
+        lastSeenPlayerX = playerX
+        lastSeenPlayerY = playerY
         dangerLevel = 0f
         caughtFired = false
         doorCooldown = 0.5f
@@ -181,13 +192,20 @@ class HorrorEngine(
         shakeStrength = 0f
         dangerLevel = 0f
         caughtFired = false
+        searchTimer = 0f
+        lastSeenPlayerX = playerX
+        lastSeenPlayerY = playerY
+        entity.searching = false
         if (StoryFlag.BRASS_KEY_TAKEN in flags || StoryFlag.MEDICAL_READ in flags) {
             entity.active = true
             entity.x = if (playerX < 9f) 14.5f else 2.6f
             entity.y = 5.0f
             entity.chasing = false
+            entity.searching = false
         } else {
             entity.active = false
+            entity.chasing = false
+            entity.searching = false
             entity.visibleAlpha = 0f
         }
     }
@@ -433,41 +451,82 @@ class HorrorEngine(
         }
 
         val inHall = currentRoomId == RoomId.HALL
-        if (!entity.active || !inHall || !canMove) {
+        if (!entity.active || !inHall) {
+            entity.chasing = false
+            entity.searching = false
             entity.visibleAlpha = (entity.visibleAlpha - dt * 2f).coerceAtLeast(0f)
             dangerLevel = (dangerLevel - dt * 1.8f).coerceAtLeast(0f)
+            return
+        }
+        if (!canMove) {
+            entity.visibleAlpha = (entity.visibleAlpha - dt * 0.35f).coerceAtLeast(0f)
+            dangerLevel = (dangerLevel - dt * 1.0f).coerceAtLeast(0f)
             return
         }
 
         entity.glitchPhase += dt * 7.2f
         val dist = hypot(playerX - entity.x, playerY - entity.y)
 
-        // Bright lantern attracts entity from further away! Stealth dimming reduces detection range.
+        // A bright lantern gives the mimic a much larger detection radius.
         val detectRange = if (lanternBright) 5.0f else 2.2f
-        val chasing = !isHiding && dist < detectRange && StoryFlag.ROOM13_UNLOCKED !in flags
-        entity.chasing = chasing
+        val canDetectPlayer = !isHiding && dist < detectRange &&
+            StoryFlag.ROOM13_UNLOCKED !in flags
 
-        if (chasing) {
-            val chaseSpeed = if (StoryFlag.MEDICAL_READ in flags) 1.95f else 1.55f
-            val dx = (playerX - entity.x) / dist.coerceAtLeast(0.01f)
-            val dy = (playerY - entity.y) / dist.coerceAtLeast(0.01f)
-            entity.x += dx * chaseSpeed * dt
-            entity.y += dy * chaseSpeed * dt
-            entity.visibleAlpha = (entity.visibleAlpha + dt * 3f).coerceAtMost(0.95f)
-        } else {
-            // Eerie slow patrol along the wide batik corridor
-            entity.x += entity.dir * 1.45f * dt
-            entity.y += (5.0f - entity.y) * dt * 1.6f
-            if (entity.x > 15.2f) entity.dir = -1f
-            if (entity.x < 2.2f) entity.dir = 1f
-            val targetAlpha = if (dist < 7.2f) 0.78f else 0.4f
-            entity.visibleAlpha += (targetAlpha - entity.visibleAlpha) * dt * 2f
+        if (canDetectPlayer) {
+            lastSeenPlayerX = playerX
+            lastSeenPlayerY = playerY
+            entity.chasing = true
+            entity.searching = false
+            searchTimer = 0f
+        } else if (isHiding && entity.chasing) {
+            // The entity does not magically forget where the player disappeared.
+            entity.chasing = false
+            entity.searching = true
+            searchTimer = 2.8f
         }
 
-        // Dynamic tension heartbeat when entity is near
+        when {
+            entity.chasing -> {
+                val chaseSpeed = if (StoryFlag.MEDICAL_READ in flags) 1.95f else 1.55f
+                val dx = (playerX - entity.x) / dist.coerceAtLeast(0.01f)
+                val dy = (playerY - entity.y) / dist.coerceAtLeast(0.01f)
+                entity.x += dx * chaseSpeed * dt
+                entity.y += dy * chaseSpeed * dt
+                entity.visibleAlpha = (entity.visibleAlpha + dt * 3f).coerceAtMost(0.95f)
+            }
+            entity.searching -> {
+                val dx = lastSeenPlayerX - entity.x
+                val dy = lastSeenPlayerY - entity.y
+                val searchDist = hypot(dx, dy)
+                if (searchDist > 0.48f) {
+                    val step = (1.12f * dt).coerceAtMost(searchDist)
+                    entity.x += dx / searchDist * step
+                    entity.y += dy / searchDist * step
+                    entity.visibleAlpha = (entity.visibleAlpha + dt * 1.5f).coerceAtMost(0.92f)
+                } else {
+                    searchTimer -= dt
+                    // It waits at the last place it saw Raka, then slowly resumes its patrol.
+                    entity.dir = if (sin(entity.glitchPhase * 0.7f) >= 0f) 1f else -1f
+                    if (searchTimer <= 0f) {
+                        entity.searching = false
+                    }
+                }
+            }
+            else -> {
+                // Eerie slow patrol along the wide batik corridor
+                entity.x += entity.dir * 1.45f * dt
+                entity.y += (5.0f - entity.y) * dt * 1.6f
+                if (entity.x > 15.2f) entity.dir = -1f
+                if (entity.x < 2.2f) entity.dir = 1f
+                val targetAlpha = if (dist < 7.2f) 0.78f else 0.4f
+                entity.visibleAlpha += (targetAlpha - entity.visibleAlpha) * dt * 2f
+            }
+        }
+
+        // The heartbeat becomes faint, not silent, while the player is hiding nearby.
         val prox = (1f - (dist / 6.2f)).coerceIn(0f, 1f)
         dangerLevel = if (isHiding) prox * 0.45f else prox
-        if (dangerLevel > 0.2f && !isHiding) {
+        if (dangerLevel > 0.2f && (!isHiding || entity.searching)) {
             heartbeatTimer -= dt
             if (heartbeatTimer <= 0f) {
                 heartbeatTimer = (1.15f - dangerLevel * 0.72f).coerceAtLeast(0.36f)

@@ -317,7 +317,12 @@ fun HorrorCanvas(
 
         // 7. Redesigned Shadow Entity in corridor (shadowless per Pak Darmo's warning + faint 2016 spirit wisp)
         if (engine.entity.visibleAlpha > 0.02f && room.id == RoomId.HALL) {
-            val jitterX = sin(engine.entity.glitchPhase * 4.5f) * (if (engine.entity.chasing) 6.5f else 2.2f)
+            val jitterScale = when {
+                engine.entity.chasing -> 6.5f
+                engine.entity.searching -> 4.2f
+                else -> 2.2f
+            }
+            val jitterX = sin(engine.entity.glitchPhase * 4.5f) * jitterScale
             val floatY = sin(engine.entity.glitchPhase * 1.6f) * tileSize * 0.11f
             val ex = offsetX + engine.entity.x * tileSize + jitterX
             val ey = offsetY + engine.entity.y * tileSize + tileSize * 0.36f + floatY
@@ -327,7 +332,11 @@ fun HorrorCanvas(
                 footY = ey,
                 targetH = tileSize * 1.62f,
                 alpha = engine.entity.visibleAlpha,
-                auraColor = BloodCrimson.copy(alpha = if (engine.entity.chasing) 0.45f else 0.22f),
+                auraColor = BloodCrimson.copy(alpha = when {
+                    engine.entity.chasing -> 0.45f
+                    engine.entity.searching -> 0.34f
+                    else -> 0.22f
+                }),
                 auraRadius = tileSize * 1.25f,
                 drawFloorShadow = false,
             )

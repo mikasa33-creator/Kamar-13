@@ -329,6 +329,7 @@ data class ShadowEntity(
     var speed: Float = 1.65f,
     var active: Boolean = false,
     var chasing: Boolean = false,
+    var searching: Boolean = false,
     var glitchPhase: Float = 0f,
     var visibleAlpha: Float = 0f,
 )
