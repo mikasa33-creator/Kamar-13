@@ -95,6 +95,24 @@ fun HorrorCanvas(
             ),
         )
     }
+    val doorPlaques = remember(textMeasurer) {
+        val style = TextStyle(
+            fontFamily = IbmPlexMonoFamily,
+            fontWeight = FontWeight.Bold,
+            fontSize = 9.sp,
+            color = JasmineCream,
+        )
+        mapOf(
+            RoomId.RECEPTION to textMeasurer.measure("01", style),
+            RoomId.SARI_ROOM to textMeasurer.measure("02", style),
+            RoomId.STORAGE to textMeasurer.measure("03", style),
+            RoomId.LIBRARY to textMeasurer.measure("04", style),
+            RoomId.CHAPEL to textMeasurer.measure("05", style),
+            RoomId.GARDEN to textMeasurer.measure("TMN", style),
+            RoomId.ROOM_13 to textMeasurer.measure("13", style.copy(color = LanternGlow)),
+            RoomId.HALL to textMeasurer.measure("LRG", style),
+        )
+    }
     var frameTick by remember { mutableLongStateOf(0L) }
 
     LaunchedEffect(engine, canMove, flags) {
@@ -280,30 +298,52 @@ fun HorrorCanvas(
             }
         }
 
-        // 6. Raka uses an articulated vector drawing, not a single bitmap sliding around.
+        // 6. Redesigned hand-painted anime chibi Player sprite (Raka)
         if (!engine.isHiding) {
             val bob = engine.getWalkBob() * tileSize
-            drawPlayerSprite(
+            val tilt = if (engine.isMoving) sin(engine.walkAnimPhase) * 4.2f else 0f
+            val breathe = sin(time * 2.5f) * tileSize * 0.02f
+            drawCharacterBitmap(
+                bitmap = textures.spriteRaka,
                 cx = offsetX + engine.playerX * tileSize,
-                cy = offsetY + engine.playerY * tileSize + tileSize * 0.02f + bob,
-                tileSize = tileSize * 1.18f,
-                dir = engine.playerDir,
-                walkPhase = if (engine.isMoving) engine.walkAnimPhase else 0f,
-                bob = bob,
-                lanternBright = engine.lanternBright,
-                time = time,
+                footY = offsetY + engine.playerY * tileSize + tileSize * 0.34f + bob,
+                targetH = tileSize * 1.44f + breathe,
+                flipX = engine.playerDir == Direction.RIGHT,
+                tiltDeg = tilt,
+                auraColor = if (engine.lanternBright) LanternGlow.copy(alpha = 0.24f) else LanternAmber.copy(alpha = 0.10f),
+                auraRadius = tileSize * 0.90f,
             )
         }
 
-        // 7. The mimic has a deforming silhouette and independently moving fragments.
+        // 7. Redesigned Shadow Entity in corridor (shadowless per Pak Darmo's warning + faint 2016 spirit wisp)
         if (engine.entity.visibleAlpha > 0.02f && room.id == RoomId.HALL) {
-            drawShadowEntity(
-                cx = offsetX + engine.entity.x * tileSize,
-                cy = offsetY + engine.entity.y * tileSize + tileSize * 0.08f,
-                tileSize = tileSize * 1.28f,
+            val jitterX = sin(engine.entity.glitchPhase * 4.5f) * (if (engine.entity.chasing) 6.5f else 2.2f)
+            val floatY = sin(engine.entity.glitchPhase * 1.6f) * tileSize * 0.11f
+            val ex = offsetX + engine.entity.x * tileSize + jitterX
+            val ey = offsetY + engine.entity.y * tileSize + tileSize * 0.36f + floatY
+            drawCharacterBitmap(
+                bitmap = textures.spriteShadow,
+                cx = ex,
+                footY = ey,
+                targetH = tileSize * 1.62f,
                 alpha = engine.entity.visibleAlpha,
-                glitchPhase = engine.entity.glitchPhase,
-                chasing = engine.entity.chasing,
+                auraColor = BloodCrimson.copy(alpha = if (engine.entity.chasing) 0.45f else 0.22f),
+                auraRadius = tileSize * 1.25f,
+                drawFloorShadow = false,
+            )
+            // Subtle icy-cyan flicker hinting at the second spirit (Kirana / 2016 victim) trailing behind
+            val wispX = ex - tileSize * 0.56f + sin(time * 2.1f) * tileSize * 0.08f
+            val wispY = ey - tileSize * 1.05f + sin(time * 2.9f + 1.2f) * tileSize * 0.10f
+            val wispA = (0.38f + 0.18f * sin(time * 3.4f)) * engine.entity.visibleAlpha
+            drawCircle(
+                color = Color(0xFF9BE8FF).copy(alpha = wispA * 0.38f),
+                radius = tileSize * 0.20f,
+                center = Offset(wispX, wispY),
+            )
+            drawCircle(
+                color = Color(0xFFE0F8FF).copy(alpha = wispA),
+                radius = tileSize * 0.055f,
+                center = Offset(wispX, wispY),
             )
         }
 
@@ -402,6 +442,33 @@ fun HorrorCanvas(
                 radius = lanternBaseRadius,
             )
         )
+
+        // Subtle room number plaques above every doorway for effortless navigation
+        for ((doorTile, doorLink) in room.doors) {
+            val plaque = doorPlaques[doorLink.targetRoom] ?: continue
+            val isLocked = doorLink.lockedByFlag != null && doorLink.lockedByFlag !in flags
+            val dcx = offsetX + (doorTile.first + 0.5f) * tileSize
+            val dcy = offsetY + (doorTile.second + 0.16f) * tileSize
+            val pw = plaque.size.width + 10f * density
+            val ph = plaque.size.height + 4f * density
+            drawRoundRect(
+                color = if (isLocked) Color(0xD83A1216) else Color(0xD019121F),
+                topLeft = Offset(dcx - pw * 0.5f, dcy - ph * 0.5f),
+                size = Size(pw, ph),
+                cornerRadius = androidx.compose.ui.geometry.CornerRadius(4f * density, 4f * density),
+            )
+            drawRoundRect(
+                color = if (isLocked) BloodCrimson.copy(alpha = 0.85f) else LanternAmber.copy(alpha = 0.65f),
+                topLeft = Offset(dcx - pw * 0.5f, dcy - ph * 0.5f),
+                size = Size(pw, ph),
+                cornerRadius = androidx.compose.ui.geometry.CornerRadius(4f * density, 4f * density),
+                style = Stroke(width = 1f * density),
+            )
+            drawText(
+                plaque,
+                topLeft = Offset(dcx - plaque.size.width * 0.5f, dcy - plaque.size.height * 0.5f),
+            )
+        }
 
         // Subtle overhead `!` / `→` marker above nearby interactable
         nearbyTarget?.let { target ->

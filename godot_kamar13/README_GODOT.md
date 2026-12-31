@@ -14,12 +14,12 @@ Lingkungan preview AI Studio Build hanya dapat menjalankan dan mem-build aplikas
 - **CI/CD Android Export**: Memerlukan JDK 17, Android SDK, binary headless Godot 4.4, dan file export templates (`.tpz`), lalu menjalankan `godot --headless --import` sebelum `--export-debug "Android Debug"`.
 
 ## Isi Proyek
-- `assets/sprites/` — 6 sprite anime chibi transparan (`sprite_raka`, `sprite_sari`, `sprite_shadow`, `sprite_darmo`, `sprite_naya`, `sprite_ratna`).
-- `assets/portraits/` — 6 potret anime dialog.
+- `assets/sprites/` — 5 sprite anime chibi transparan (`sprite_raka`, `sprite_sari`, `sprite_darmo`, `sprite_naya`, `sprite_ratna`) + sosok hantu baru (`sprite_shadow`) dengan detail tersembunyi 2 entitas.
+- `assets/portraits/` — 6 potret anime dialog (termasuk potret hantu terbaru dengan pantulan korban 2016).
 - `assets/textures/` — Tekstur kayu, karpet, dinding, dan batu.
-- `scripts/game_state.gd` — Autoload singleton berisi 8 ruangan, status cerita 5 babak, jurnal, dan dialog.
-- `scripts/player.gd` — Kontrol Raka, animasi jalan, lentera dinamis, dan kamera.
-- `scripts/world_controller.gd` — Pembangun 8 ruangan, patroli Sosok Kamar 13, hujan Taman Melati, D-Pad sentuh, Peta, Jurnal, Gembok `2-9-4`, dan 3 Ending.
+- `scripts/game_state.gd` — Autoload singleton berisi 8 ruangan (mulai dari Kamar 13), cerita Prolog + Bab 1–5, perpindahan NPC dinamis, jurnal, dan dialog.
+- `scripts/player.gd` — Kontrol Raka, animasi jalan, kunci gerak saat dialog/modal, lentera dinamis, dan kamera.
+- `scripts/world_controller.gd` — Pembangun 8 ruangan, AI Sosok Kamar 13 (patroli/kejar/selidiki/cari dengan raycast dinding), hujan Taman Melati, D-Pad sentuh, Peta, Jurnal, Grafik, Orientasi Layar, Gembok `2-9-4`, dan 3 Ending.
 - `scenes/title.tscn` & `scenes/main.tscn` — Scene utama siap buka.
 
 ## Cara Membuka di PC / Laptop

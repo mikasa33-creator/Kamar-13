@@ -15,15 +15,15 @@ import kotlin.random.Random
 class HorrorEngine(
     val rooms: Map<RoomId, RoomDefinition> = WorldMaps.buildAllRooms(),
 ) {
-    var currentRoomId: RoomId = RoomId.HALL
+    var currentRoomId: RoomId = RoomId.ROOM_13
         private set
 
     val currentRoom: RoomDefinition
         get() = rooms.getValue(currentRoomId)
 
-    var playerX: Float = 8.5f
+    var playerX: Float = 5.5f
         private set
-    var playerY: Float = 8.2f
+    var playerY: Float = 6.2f
         private set
     var playerDir: Direction = Direction.UP
         private set
@@ -114,9 +114,9 @@ class HorrorEngine(
     }
 
     fun resetNewGame() {
-        currentRoomId = RoomId.HALL
-        playerX = 8.5f
-        playerY = 8.2f
+        currentRoomId = RoomId.ROOM_13
+        playerX = 5.5f
+        playerY = 6.2f
         playerDir = Direction.UP
         isHiding = false
         lanternBright = true
@@ -157,6 +157,41 @@ class HorrorEngine(
         transitionAlpha = 1f
     }
 
+    fun restoreCheckpoint(
+        roomId: RoomId,
+        x: Float,
+        y: Float,
+        lanternOn: Boolean,
+        flags: Set<StoryFlag>,
+    ) {
+        val room = rooms[roomId] ?: rooms.getValue(RoomId.HALL)
+        currentRoomId = room.id
+        playerX = x.coerceIn(1.2f, (room.width - 1.2f).coerceAtLeast(1.2f))
+        playerY = y.coerceIn(1.2f, (room.height - 1.2f).coerceAtLeast(1.2f))
+        playerDir = Direction.UP
+        isHiding = false
+        lanternBright = lanternOn
+        inputX = 0f
+        inputY = 0f
+        walkAnimPhase = 0f
+        doorCooldown = 0.45f
+        pendingDoor = null
+        transitionDir = -1
+        transitionAlpha = 0.85f
+        shakeStrength = 0f
+        dangerLevel = 0f
+        caughtFired = false
+        if (StoryFlag.BRASS_KEY_TAKEN in flags || StoryFlag.MEDICAL_READ in flags) {
+            entity.active = true
+            entity.x = if (playerX < 9f) 14.5f else 2.6f
+            entity.y = 5.0f
+            entity.chasing = false
+        } else {
+            entity.active = false
+            entity.visibleAlpha = 0f
+        }
+    }
+
     fun activateEntity() {
         if (!entity.active) {
             entity.active = true
@@ -182,7 +217,7 @@ class HorrorEngine(
         }
     }
 
-    fun findNearbyInteractable(): InteractTarget? {
+    fun findNearbyInteractable(flags: Set<StoryFlag> = emptySet()): InteractTarget? {
         if (isHiding) {
             return currentRoom.interactables
                 .filter { it.isHideSpot }
@@ -202,6 +237,7 @@ class HorrorEngine(
         var best: InteractTarget? = null
         var bestDist = 1.18f
         for (item in currentRoom.interactables) {
+            if (!isTargetActive(item, flags)) continue
             val ix = item.tx + 0.5f
             val iy = item.ty + 0.5f
             val distFromPlayer = hypot(ix - playerX, iy - playerY)
@@ -213,6 +249,15 @@ class HorrorEngine(
             }
         }
         return best
+    }
+
+    private fun isTargetActive(item: InteractTarget, flags: Set<StoryFlag>): Boolean = when (item.id) {
+        "r13_sari" -> StoryFlag.ROOM13_UNLOCKED in flags
+        "npc_naya" -> (currentRoomId == RoomId.LIBRARY && StoryFlag.MET_NAYA !in flags) ||
+            (currentRoomId == RoomId.STORAGE && StoryFlag.MET_NAYA in flags)
+        "npc_ratna" -> (currentRoomId == RoomId.GARDEN && StoryFlag.MET_RATNA_GARDEN !in flags) ||
+            (currentRoomId == RoomId.CHAPEL && StoryFlag.MET_RATNA_GARDEN in flags)
+        else -> true
     }
 
     fun step(

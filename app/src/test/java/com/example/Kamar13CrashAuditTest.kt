@@ -164,19 +164,20 @@ class Kamar13CrashAuditTest {
 
     @Test
     fun `verify padlock code and finale dialogue choices`() {
-        val finaleTrue = StoryScript.inspect(
+        val finalePartial = StoryScript.inspect(
             "r13_sari",
             flags = setOf(StoryFlag.ROOM13_UNLOCKED, StoryFlag.MEDICAL_READ),
             items = setOf(ItemId.RED_RIBBON, ItemId.MEDICAL_FILE, ItemId.FAMILY_PHOTO),
         )
-        assertTrue(finaleTrue.last().choices.size == 3)
+        assertTrue(finalePartial.last().choices.size == 3)
 
-        val finaleWithCharm = StoryScript.inspect(
+        val finaleAllFour = StoryScript.inspect(
             "r13_sari",
             flags = setOf(StoryFlag.ROOM13_UNLOCKED, StoryFlag.MEDICAL_READ),
             items = setOf(ItemId.RED_RIBBON, ItemId.MEDICAL_FILE, ItemId.FAMILY_PHOTO, ItemId.JASMINE_CHARM),
         )
-        assertTrue("Jasmine charm should add extra monologue line", finaleWithCharm.size > finaleTrue.size)
+        assertTrue("All 4 evidence items should add extra monologue line", finaleAllFour.size > finalePartial.size)
+        assertTrue("True Ending requires all 4 items", finaleAllFour.last().choices.last().requiresItems.size == 4)
 
         val engine = HorrorEngine()
         assertEquals("Expected 8 rooms", 8, engine.rooms.size)
@@ -185,20 +186,22 @@ class Kamar13CrashAuditTest {
         assertTrue(engine.rooms.containsKey(RoomId.GARDEN))
         assertTrue(engine.rooms.getValue(RoomId.GARDEN).isOutdoorRain)
         assertTrue(engine.triggerRoomDoor("sto_door_garden", emptySet()) == false) // only works inside STORAGE
-        // Spawn in HALL must be walkable
-        assertTrue(engine.rooms.getValue(RoomId.HALL).isWalkable(engine.playerX.toInt(), engine.playerY.toInt()))
+        // Spawn in ROOM_13 must be walkable
+        assertEquals(RoomId.ROOM_13, engine.currentRoomId)
+        assertTrue(engine.rooms.getValue(RoomId.ROOM_13).isWalkable(engine.playerX.toInt(), engine.playerY.toInt()))
 
-        // All 3 new NPCs have rich intro dialogue
-        assertTrue(StoryScript.inspect("npc_darmo", emptySet(), emptySet()).size >= 3)
-        assertTrue(StoryScript.inspect("npc_naya", emptySet(), emptySet()).size >= 3)
-        assertTrue(StoryScript.inspect("npc_ratna", emptySet(), emptySet()).size >= 3)
+        // All 3 NPCs have rich intro dialogue in their canon starting locations
+        assertTrue(StoryScript.inspect("npc_darmo", emptySet(), emptySet(), RoomId.RECEPTION).size >= 3)
+        assertTrue(StoryScript.inspect("npc_naya", emptySet(), emptySet(), RoomId.LIBRARY).size >= 3)
+        assertTrue(StoryScript.inspect("npc_ratna", emptySet(), emptySet(), RoomId.GARDEN).size >= 3)
+        assertTrue(StoryScript.inspect("npc_ratna", setOf(StoryFlag.MET_RATNA_GARDEN), emptySet(), RoomId.CHAPEL).size >= 3)
 
         // All 5 chapter banners exist
-        assertTrue(StoryScript.intro().any { it.chapterTitle?.contains("BABAK I") == true })
-        assertTrue(StoryScript.inspect("sari_floorboard", emptySet(), emptySet()).any { it.chapterTitle?.contains("BABAK II") == true })
-        assertTrue(StoryScript.inspect("sto_fusebox", emptySet(), setOf(ItemId.OLD_FUSE)).any { it.chapterTitle?.contains("BABAK III") == true })
-        assertTrue(StoryScript.inspect("sto_archive", setOf(StoryFlag.FUSE_FIXED), emptySet()).any { it.chapterTitle?.contains("BABAK IV") == true })
-        assertTrue(finaleTrue.any { it.chapterTitle?.contains("BABAK V") == true })
+        assertTrue(StoryScript.intro().any { it.chapterTitle?.contains("BAB 1") == true })
+        assertTrue(StoryScript.inspect("npc_naya", emptySet(), emptySet(), RoomId.LIBRARY).any { it.chapterTitle?.contains("BAB 2") == true })
+        assertTrue(StoryScript.inspect("npc_ratna", emptySet(), emptySet(), RoomId.GARDEN).any { it.chapterTitle?.contains("BAB 3") == true })
+        assertTrue(StoryScript.inspect("npc_ratna", setOf(StoryFlag.MET_RATNA_GARDEN), emptySet(), RoomId.CHAPEL).any { it.chapterTitle?.contains("BAB 4") == true })
+        assertTrue(finalePartial.any { it.chapterTitle?.contains("BAB 5") == true })
 
         // Journal entries grow as story progresses
         val baseJournal = StoryScript.computeJournalEntries(emptySet(), emptySet())

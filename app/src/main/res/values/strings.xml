@@ -48,6 +48,11 @@
     <string name="label_padlock_hint">Tiga angka dari masa lalu</string>
     <string name="label_padlock_wrong">Gembok tidak bergerak...</string>
     <string name="label_hiding">Bersembunyi di dalam lemari...</string>
+    <string name="label_item_found">Barang Ditemukan</string>
+    <string name="label_stealth_safe">Aman</string>
+    <string name="label_stealth_hidden">Tersembunyi</string>
+    <string name="label_stealth_alert">Waspada!</string>
+    <string name="label_stealth_danger">Dikejar!</string>
     <string name="label_tap_continue">Ketuk untuk lanjut</string>
 
     <string name="room_hall">Koridor Utama</string>

@@ -68,6 +68,9 @@ object WorldMaps {
             (10 to 1) to TileType.FURNITURE_CANDLE,
             (2 to 8) to TileType.FURNITURE_SOFA,
             (14 to 8) to TileType.FURNITURE_SOFA,
+            (6 to 2) to TileType.NOTE_GLOW,
+            (10 to 2) to TileType.FURNITURE_CLOCK,
+            (12 to 7) to TileType.PHOTO_WALL,
             (8 to 7) to TileType.NOTE_GLOW,
         )
         val doors = mapOf(
@@ -86,9 +89,12 @@ object WorldMaps {
             InteractTarget("hall_door_sto", 17, 5, "Kamar 03", isDoor = true),
             InteractTarget("hall_door_lib", 12, 10, "Kamar 04", isDoor = true),
             InteractTarget("hall_front_door", 8, 10, "Pintu Keluar"),
+            InteractTarget("hall_tv", 6, 2, "TV Tua"),
+            InteractTarget("hall_clock", 10, 2, "Jam 02:14"),
+            InteractTarget("hall_photos", 12, 7, "Foto Lama"),
             InteractTarget("hall_wardrobe", 1, 1, "Sembunyi", isHideSpot = true),
             InteractTarget("hall_wardrobe_east", 16, 1, "Sembunyi", isHideSpot = true),
-            InteractTarget("hall_note", 8, 7, "Catatan"),
+            InteractTarget("hall_note", 8, 7, "Denah"),
         )
         return RoomDefinition(
             id = RoomId.HALL,
@@ -215,7 +221,8 @@ object WorldMaps {
             (1 to 1) to TileType.FURNITURE_CANDLE,
             (3 to 1) to TileType.FURNITURE_FUSEBOX,
             (8 to 1) to TileType.FURNITURE_CABINET,
-            (10 to 2) to TileType.FURNITURE_DOLL,
+            (7 to 2) to TileType.FURNITURE_NPC_NAYA,
+            (10 to 2) to TileType.NOTE_GLOW,
             (4 to 7) to TileType.FURNITURE_CRATE,
             (5 to 7) to TileType.FURNITURE_CRATE,
             (9 to 7) to TileType.FURNITURE_CRATE,
@@ -227,9 +234,10 @@ object WorldMaps {
             (13 to 5) to DoorLink(RoomId.GARDEN, 1.8f, 5.0f, Direction.RIGHT),
         )
         val interactables = listOf(
+            InteractTarget("npc_naya", 7, 2, "Naya", isNpc = true),
             InteractTarget("sto_fusebox", 3, 1, "Kotak Sekring"),
-            InteractTarget("sto_archive", 8, 1, "Arsip Kebakaran"),
-            InteractTarget("sto_doll", 10, 2, "Boneka Kayu"),
+            InteractTarget("sto_archive", 8, 1, "Arsip 2023"),
+            InteractTarget("sto_clipping", 10, 2, "Koran 2016"),
             InteractTarget("sto_crates", 4, 7, "Peti Tua"),
             InteractTarget("sto_door_garden", 13, 5, "Taman Melati", isDoor = true),
         )
@@ -366,14 +374,18 @@ object WorldMaps {
             (12 to 8) to TileType.FURNITURE_BUSH,
             (13 to 8) to TileType.FURNITURE_BUSH,
             (10 to 5) to TileType.FURNITURE_CANDLE,
+            (9 to 4) to TileType.FURNITURE_NPC_RATNA,
+            (9 to 5) to TileType.FURNITURE_SOFA,
             (8 to 6) to TileType.NOTE_GLOW,
         )
         val doors = mapOf(
             (0 to 5) to DoorLink(RoomId.STORAGE, 11.8f, 5.0f, Direction.LEFT),
         )
         val interactables = listOf(
+            InteractTarget("npc_ratna", 9, 4, "Ibu Ratna", isNpc = true),
             InteractTarget("gar_well", 6, 3, "Sumur Tua"),
             InteractTarget("gar_memorial", 11, 2, "Batu Peringatan"),
+            InteractTarget("gar_bench", 9, 5, "Bangku Kayu"),
             InteractTarget("gar_bush", 3, 1, "Semak Melati"),
             InteractTarget("gar_note", 8, 6, "Jimat Melati"),
         )
@@ -407,16 +419,19 @@ object WorldMaps {
             (5 to 2) to TileType.FURNITURE_SARI,
             (2 to 3) to TileType.FURNITURE_MIRROR,
             (9 to 3) to TileType.TAPE_RECORDER,
+            (7 to 5) to TileType.FURNITURE_PHONE,
             (3 to 1) to TileType.FURNITURE_CANDLE,
             (8 to 1) to TileType.FURNITURE_CANDLE,
             (2 to 6) to TileType.FURNITURE_BED,
             (5 to 9) to TileType.DOOR_OPEN,
         )
         val doors = mapOf(
-            (5 to 9) to DoorLink(RoomId.HALL, 8.5f, 1.7f, Direction.DOWN),
+            (5 to 9) to DoorLink(RoomId.HALL, 8.5f, 1.7f, Direction.DOWN, lockedByFlag = StoryFlag.R13_PHONE_DONE),
         )
         val interactables = listOf(
             InteractTarget("r13_sari", 5, 2, "Sosok Sari"),
+            InteractTarget("r13_phone", 7, 5, "Ponsel Tua"),
+            InteractTarget("r13_bed", 2, 6, "Ranjang Tua"),
             InteractTarget("r13_mirror", 2, 3, "Cermin Retak"),
             InteractTarget("r13_tape", 9, 3, "Pita Kaset"),
         )

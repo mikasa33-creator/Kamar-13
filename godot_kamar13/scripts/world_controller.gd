@@ -45,6 +45,9 @@ var dialogue_idx: int = 0
 var nearby_target: Dictionary = {}
 var door_cooldown: float = 0.0
 var rain_nodes: Array = []
+var chapter_banner: Label
+var chapter_timer: float = 0.0
+var pending_room_refresh: bool = false
 
 
 func _ready() -> void:
@@ -71,8 +74,8 @@ func _ready() -> void:
 	if not GameState.has_flag("INTRO_DONE"):
 		GameState.set_flag("INTRO_DONE")
 		_start_dialogue([
-			{"speaker": "Narator", "portrait": "", "text": "Hujan mengguyur Penginapan Melati. Lampu redup, dan jam besar di sudut koridor membeku di pukul 02:14."},
-			{"speaker": "Raka", "portrait": "RAKA", "text": "Aku harus mulai dari Kamar 01 (kiri) dan bicara dengan Pak Darmo. Gunakan tombol Peta atau Jurnal kalau bingung!"},
+			{"speaker": "Narator", "portrait": "", "chapter": "BAB 1 — Penginapan yang Tidak Pernah Tutup", "text": "Tik... tik... tik... Terdengar napas pelan dan berat. Raka terbangun di ranjang tua Kamar 13 saat lampu berkedip."},
+			{"speaker": "Raka", "portrait": "RAKA", "text": "\"Di mana... ini?\" Di meja ada ponsel tua yang menyala. Sebaiknya kuperiksa ponsel itu dulu."},
 		])
 
 
@@ -81,7 +84,12 @@ func _process(delta: float) -> void:
 		door_cooldown -= delta
 	if shadow_cooldown > 0.0:
 		shadow_cooldown -= delta
+	if chapter_timer > 0.0:
+		chapter_timer -= delta
+		if chapter_timer <= 0.0 and chapter_banner != null:
+			chapter_banner.visible = false
 
+	player.movement_locked = dialogue_box.visible or padlock_panel.visible or modal_panel.visible
 	_update_shadow_entity(delta)
 	_update_nearby_interactable()
 	_update_rain(delta)
@@ -144,21 +152,29 @@ func _load_room(room_id: String, spawn: Vector2) -> void:
 		_spawn_prop(wp, pd)
 		interactables.append({"id": pd["id"], "pos": wp, "label": pd["label"], "hide": bool(pd.get("hide", false))})
 
-	for npc in room["npcs"]:
+	for npc in GameState.get_active_npcs(room_id):
 		var nd: Dictionary = npc
 		var npos: Vector2 = nd["pos"]
 		var wp := Vector2(npos.x * TS, npos.y * TS)
 		_spawn_npc(wp, nd)
 		interactables.append({"id": nd["id"], "pos": wp, "label": nd["label"], "hide": false})
 
-	if room.has("patrol_y") and GameState.has_item("BRASS_KEY"):
-		_spawn_shadow_entity(Vector2(3.5 * TS, float(room["patrol_y"]) * TS))
+	if room.has("patrol_y") and GameState.has_item("BRASS_KEY") and not GameState.has_flag("ROOM13_UNLOCKED"):
+		var safe_x := 14.5 if spawn.x < 9.0 else 3.0
+		_spawn_shadow_entity(Vector2(safe_x * TS, float(room["patrol_y"]) * TS))
 
 	if bool(room["rain"]):
 		_spawn_rain(w * TS, h * TS)
 
 	player.global_position = Vector2(spawn.x * TS, spawn.y * TS)
 	_refresh_hud()
+
+	if room_id == "HALL" and GameState.has_flag("R13_PHONE_DONE") and not GameState.has_flag("LEFT_R13_ONCE"):
+		GameState.set_flag("LEFT_R13_ONCE")
+		_start_dialogue([
+			{"speaker": "Narator", "portrait": "", "text": "BRAAK! Pintu Kamar 13 membanting mengunci di belakang Raka! Jam dinding lorong berhenti di 02:14."},
+			{"speaker": "Narator", "portrait": "", "text": "Dari kejauhan terdengar suara televisi menyala penuh semut... Cek TV Tua di lorong dan temui Pak Darmo di kiri."},
+		])
 
 
 func _spawn_floor(pos: Vector2, tex: Texture2D) -> void:
@@ -228,7 +244,11 @@ func _spawn_door_marker(pos: Vector2, x: int, y: int, doors: Dictionary, _is_loc
 		if body != player or door_cooldown > 0.0:
 			return
 		if d.has("locked_flag") and not GameState.has_flag(str(d["locked_flag"])):
-			_start_dialogue(GameState.get_dialogue("hall_door_13"))
+			var lock_id := str(d["locked_flag"])
+			if lock_id == "R13_PHONE_DONE":
+				_start_dialogue([{"speaker": "Raka", "portrait": "RAKA", "text": "Ponsel tua di meja itu terus menyala. Sebaiknya kudengarkan pesan suara Kak Sari dulu."}])
+			else:
+				_start_dialogue(GameState.get_dialogue("hall_door_13"))
 			return
 		_load_room(str(d["to"]), d["spawn"])
 	)
@@ -324,6 +344,15 @@ func _spawn_shadow_entity(pos: Vector2) -> void:
 	spr.scale = Vector2(0.36, 0.36)
 	spr.position = Vector2(0, -32)
 	shadow_entity.add_child(spr)
+
+	# Cahaya pucat samar di bahu kiri sebagai petunjuk adanya arwah kedua (korban 2016 / Kirana)
+	var twin_wisp := PointLight2D.new()
+	twin_wisp.texture = _make_radial_texture(64)
+	twin_wisp.color = Color(0.62, 0.90, 1.0)
+	twin_wisp.energy = 0.42
+	twin_wisp.texture_scale = 0.55
+	twin_wisp.position = Vector2(-24, -52)
+	shadow_entity.add_child(twin_wisp)
 
 	world_root.add_child(shadow_entity)
 
@@ -481,8 +510,15 @@ func _render_dialogue() -> void:
 		c.queue_free()
 
 	var line: Dictionary = dialogue_queue[dialogue_idx]
+	if line.has("chapter") and chapter_banner != null:
+		chapter_banner.text = str(line["chapter"])
+		chapter_banner.visible = true
+		chapter_timer = 3.6
 	if line.has("flag"):
-		GameState.set_flag(str(line["flag"]))
+		var f_name := str(line["flag"])
+		GameState.set_flag(f_name)
+		if f_name == "MET_NAYA" or f_name == "MET_RATNA_GARDEN":
+			pending_room_refresh = true
 	if line.has("item"):
 		GameState.add_item(str(line["item"]))
 
@@ -519,6 +555,10 @@ func _on_dialogue_next() -> void:
 	dialogue_idx += 1
 	if dialogue_idx >= dialogue_queue.size():
 		dialogue_box.visible = false
+		if pending_room_refresh:
+			pending_room_refresh = false
+			var cur_tile := player.global_position / float(TS)
+			_load_room(GameState.current_room, cur_tile)
 	else:
 		_render_dialogue()
 
@@ -540,7 +580,8 @@ func _padlock_press(digit: String) -> void:
 		if padlock_code_buf == GameState.PADLOCK_CODE:
 			padlock_panel.visible = false
 			GameState.set_flag("ROOM13_UNLOCKED")
-			_load_room("HALL", GameState.spawn_tile)
+			var cur_tile := player.global_position / float(TS)
+			_load_room("HALL", cur_tile)
 			_start_dialogue([{"speaker": "Narator", "portrait": "", "text": "KLIK! Gembok besi 2-9-4 terbuka! Pintu Kamar 13 kini dapat dimasuki."}])
 		else:
 			padlock_code_buf = ""
@@ -551,13 +592,13 @@ func _show_ending(ending_id: String) -> void:
 	dialogue_box.visible = false
 	GameState.unlock_ending(ending_id)
 	var title := "ENDING: LINGKARAN"
-	var body := "Raka memilih tinggal dalam kenangan 02:14 bersama suara peniru. Jam dinding tak pernah bergerak lagi."
+	var body := "Raka memilih mengikuti suara tanpa bayangan dari balik cermin. Senyum tiruan itu retak, dan jam dinding kembali mundur ke pukul 02:14."
 	if ending_id == "LET_GO":
 		title = "ENDING: MELEPAS (GOOD)"
-		body = "Raka berpamitan dengan tulus pada Kak Sari. Fajar hangat akhirnya menyingsing di Penginapan Melati."
+		body = "Raka menggenggam tangan Kak Sari untuk terakhir kalinya dan berpamitan dengan tulus. Fajar pucat akhirnya menyingsing di Penginapan Melati."
 	elif ending_id == "TRUE_TRUTH":
-		title = "ENDING: KEBENARAN (TRUE)"
-		body = "Dengan Pita Merah, Foto Keluarga, dan Laporan 2023, tipuan peniru di balik cermin hancur! Jiwa Raka bebas dalam damai."
+		title = "ENDING: KEBENARAN SEJATI (TRUE)"
+		body = "Dengan Pita Merah, Foto Ulang Tahun, Laporan 2023, dan Jimat Melati, cermin retak 2016–2023 hancur menjadi kelopak melati hangat!\n\nArwah Kirana berpamitan lega pada Ibu Ratna. Pak Darmo dan Naya akhirnya bebas keluar ke fajar baru. Di dunia nyata, Kak Sari terbangun dengan tenang.\n\nJam dinding pun kembali bergerak: 02:15."
 	_open_modal(title, body, true)
 
 
@@ -622,19 +663,19 @@ func _build_hud() -> void:
 
 	var map_btn := Button.new()
 	map_btn.text = "PETA"
-	map_btn.custom_minimum_size = Vector2(76, 44)
+	map_btn.custom_minimum_size = Vector2(76, 48)
 	map_btn.pressed.connect(_open_map)
 	header.add_child(map_btn)
 
 	var jrnl_btn := Button.new()
 	jrnl_btn.text = "JURNAL"
-	jrnl_btn.custom_minimum_size = Vector2(88, 44)
+	jrnl_btn.custom_minimum_size = Vector2(88, 48)
 	jrnl_btn.pressed.connect(_open_journal)
 	header.add_child(jrnl_btn)
 
 	var gfx_btn := Button.new()
 	gfx_btn.text = "GRAFIK"
-	gfx_btn.custom_minimum_size = Vector2(86, 44)
+	gfx_btn.custom_minimum_size = Vector2(86, 48)
 	gfx_btn.pressed.connect(func() -> void:
 		var next_q := "MEDIUM" if GameState.graphics_quality == "HIGH" else ("LOW" if GameState.graphics_quality == "MEDIUM" else "HIGH")
 		GameState.set_graphics_quality(next_q)
@@ -644,7 +685,7 @@ func _build_hud() -> void:
 
 	var ori_btn := Button.new()
 	ori_btn.text = "LAYAR"
-	ori_btn.custom_minimum_size = Vector2(80, 44)
+	ori_btn.custom_minimum_size = Vector2(80, 48)
 	ori_btn.pressed.connect(func() -> void:
 		var next_m := "LANDSCAPE" if GameState.orientation_mode == "PORTRAIT" else ("AUTO" if GameState.orientation_mode == "LANDSCAPE" else "PORTRAIT")
 		GameState.set_orientation_mode(next_m)
@@ -657,6 +698,13 @@ func _build_hud() -> void:
 	objective_label.add_theme_font_size_override("font_size", 15)
 	objective_label.add_theme_color_override("font_color", Color(0.98, 0.84, 0.56))
 	top.add_child(objective_label)
+
+	chapter_banner = Label.new()
+	chapter_banner.visible = false
+	chapter_banner.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	chapter_banner.add_theme_font_size_override("font_size", 20)
+	chapter_banner.add_theme_color_override("font_color", Color(1.0, 0.86, 0.52))
+	top.add_child(chapter_banner)
 
 	# Bottom touch controls
 	var dpad := GridContainer.new()

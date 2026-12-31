@@ -52,12 +52,11 @@ internal fun DrawScope.drawCharacterBitmap(
     tiltDeg: Float = 0f,
     auraColor: Color? = null,
     auraRadius: Float = targetH * 0.55f,
+    drawFloorShadow: Boolean = true,
 ) {
     val aspect = bitmap.width.toFloat() / bitmap.height.toFloat().coerceAtLeast(1f)
     val drawH = targetH.coerceAtLeast(16f)
     val drawW = (drawH * aspect).coerceAtLeast(12f)
-    val dstX = (cx - drawW * 0.5f).toInt()
-    val dstY = (footY - drawH).toInt()
 
     // Soft ambient aura halo
     if (auraColor != null && alpha > 0.02f) {
@@ -73,24 +72,25 @@ internal fun DrawScope.drawCharacterBitmap(
         )
     }
 
-    // Elliptical contact shadow beneath feet
-    val shRad = (drawW * 0.46f).coerceAtLeast(8f)
-    drawOval(
-        brush = Brush.radialGradient(
-            colors = listOf(Color(0xB808040C).copy(alpha = 0.72f * alpha), Color.Transparent),
-            center = Offset(cx, footY - drawH * 0.03f),
-            radius = shRad,
-        ),
-        topLeft = Offset(cx - drawW * 0.36f, footY - drawH * 0.12f),
-        size = Size(drawW * 0.72f, drawH * 0.18f),
-    )
+    // Elliptical contact shadow beneath feet (omitted for the shadowless mimic entity!)
+    if (drawFloorShadow) {
+        val shRad = (drawW * 0.46f).coerceAtLeast(8f)
+        drawOval(
+            brush = Brush.radialGradient(
+                colors = listOf(Color(0xB808040C).copy(alpha = 0.72f * alpha), Color.Transparent),
+                center = Offset(cx, footY - drawH * 0.03f),
+                radius = shRad,
+            ),
+            topLeft = Offset(cx - drawW * 0.36f, footY - drawH * 0.12f),
+            size = Size(drawW * 0.72f, drawH * 0.18f),
+        )
+    }
 
     val canvas = drawContext.canvas
     canvas.save()
     canvas.translate(cx, footY)
     if (tiltDeg != 0f) {
         // Rotate gently around feet using Compose DrawScope transform matrix
-        val rad = Math.toRadians(tiltDeg.toDouble())
         val m = androidx.compose.ui.graphics.Matrix()
         m.rotateZ(tiltDeg)
         if (flipX) m.scale(-1f, 1f, 1f)
@@ -811,15 +811,17 @@ internal fun DrawScope.drawPaintedTile(
 
         TileType.FURNITURE_SARI -> {
             drawPaintedTile(room, TileType.FLOOR_CARPET, tx, ty, px, py, s, time, engine, flags, textures, room13Label)
-            val floatOff = sin(time * 2.1f) * s * 0.035f
-            drawCharacterBitmap(
-                bitmap = textures.spriteSari,
-                cx = px + s * 0.5f,
-                footY = py + s * 0.86f + floatOff,
-                targetH = s * 1.38f,
-                auraColor = Color(0x52F09CB8),
-                auraRadius = s * 0.88f,
-            )
+            if (StoryFlag.ROOM13_UNLOCKED in flags) {
+                val floatOff = sin(time * 2.1f) * s * 0.035f
+                drawCharacterBitmap(
+                    bitmap = textures.spriteSari,
+                    cx = px + s * 0.5f,
+                    footY = py + s * 0.86f + floatOff,
+                    targetH = s * 1.38f,
+                    auraColor = Color(0x52F09CB8),
+                    auraRadius = s * 0.88f,
+                )
+            }
         }
 
         TileType.FURNITURE_BOOKSHELF -> {
@@ -901,32 +903,80 @@ internal fun DrawScope.drawPaintedTile(
                 auraColor = LanternAmber.copy(alpha = 0.28f),
                 auraRadius = s * 0.82f,
             )
+            if (StoryFlag.MET_DARMO !in flags) {
+                drawQuestDot(px + s * 0.5f, py - s * 0.62f, s, time)
+            }
         }
 
         TileType.FURNITURE_NPC_NAYA -> {
-            drawPaintedTile(room, TileType.FLOOR_CARPET, tx, ty, px, py, s, time, engine, flags, textures, room13Label)
-            val breathe = sin(time * 2.4f + 1.1f) * s * 0.02f
-            drawCharacterBitmap(
-                bitmap = textures.spriteNaya,
-                cx = px + s * 0.5f,
-                footY = py + s * 0.86f,
-                targetH = s * 1.34f + breathe,
-                auraColor = Color(0x407FD9B8),
-                auraRadius = s * 0.82f,
-            )
+            drawBaseFloor(room, tx, ty, px, py, s, time, textures)
+            val showNaya = (room.id == RoomId.LIBRARY && StoryFlag.MET_NAYA !in flags) ||
+                (room.id == RoomId.STORAGE && StoryFlag.MET_NAYA in flags)
+            if (showNaya) {
+                val breathe = sin(time * 2.4f + 1.1f) * s * 0.02f
+                drawCharacterBitmap(
+                    bitmap = textures.spriteNaya,
+                    cx = px + s * 0.5f,
+                    footY = py + s * 0.86f,
+                    targetH = s * 1.34f + breathe,
+                    auraColor = Color(0x407FD9B8),
+                    auraRadius = s * 0.82f,
+                )
+                if ((room.id == RoomId.LIBRARY && StoryFlag.MET_NAYA !in flags) ||
+                    (room.id == RoomId.STORAGE && StoryFlag.ARCHIVE_VISITED !in flags)
+                ) {
+                    drawQuestDot(px + s * 0.5f, py - s * 0.62f, s, time)
+                }
+            }
         }
 
         TileType.FURNITURE_NPC_RATNA -> {
-            drawPaintedTile(room, TileType.FLOOR_CARPET, tx, ty, px, py, s, time, engine, flags, textures, room13Label)
-            val breathe = sin(time * 1.8f + 2.2f) * s * 0.02f
-            drawCharacterBitmap(
-                bitmap = textures.spriteRatna,
-                cx = px + s * 0.5f,
-                footY = py + s * 0.86f,
-                targetH = s * 1.34f + breathe,
-                auraColor = Color(0x4AD0A8E8),
-                auraRadius = s * 0.86f,
-            )
+            drawBaseFloor(room, tx, ty, px, py, s, time, textures)
+            val showRatna = (room.id == RoomId.GARDEN && StoryFlag.MET_RATNA_GARDEN !in flags) ||
+                (room.id == RoomId.CHAPEL && StoryFlag.MET_RATNA_GARDEN in flags)
+            if (showRatna) {
+                val breathe = sin(time * 1.8f + 2.2f) * s * 0.02f
+                drawCharacterBitmap(
+                    bitmap = textures.spriteRatna,
+                    cx = px + s * 0.5f,
+                    footY = py + s * 0.86f,
+                    targetH = s * 1.34f + breathe,
+                    auraColor = Color(0x4AD0A8E8),
+                    auraRadius = s * 0.86f,
+                )
+                if ((room.id == RoomId.GARDEN && StoryFlag.MET_RATNA_GARDEN !in flags) ||
+                    (room.id == RoomId.CHAPEL && StoryFlag.RATNA_CONFESSED !in flags)
+                ) {
+                    drawQuestDot(px + s * 0.5f, py - s * 0.62f, s, time)
+                }
+            }
         }
     }
+}
+
+private fun DrawScope.drawQuestDot(cx: Float, cy: Float, s: Float, time: Float) {
+    val bob = sin(time * 4.5f) * s * 0.07f
+    val y = cy + bob
+    val pulse = 0.85f + 0.15f * sin(time * 6.0f)
+    val haloRad = (s * 0.24f * pulse).coerceAtLeast(8f)
+    drawCircle(
+        brush = Brush.radialGradient(
+            colors = listOf(LanternGlow.copy(alpha = 0.45f), Color.Transparent),
+            center = Offset(cx, y),
+            radius = haloRad,
+        ),
+        radius = haloRad,
+        center = Offset(cx, y),
+    )
+    drawCircle(Color(0xEE1A1220), s * 0.12f, Offset(cx, y))
+    drawCircle(LanternAmber, s * 0.12f, Offset(cx, y), style = Stroke(width = (s * 0.032f).coerceAtLeast(1.4f)))
+    // Exclamation mark inside bubble
+    drawLine(
+        color = LanternGlow,
+        start = Offset(cx, y - s * 0.065f),
+        end = Offset(cx, y + s * 0.015f),
+        strokeWidth = (s * 0.036f).coerceAtLeast(1.8f),
+        cap = StrokeCap.Round,
+    )
+    drawCircle(LanternGlow, (s * 0.022f).coerceAtLeast(1.3f), Offset(cx, y + s * 0.058f))
 }

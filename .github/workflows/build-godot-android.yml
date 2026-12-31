@@ -4,9 +4,13 @@ on:
   workflow_dispatch:
   push:
     branches: [ main, master ]
-    paths:
-      - 'godot_kamar13/**'
-      - '.github/workflows/build-godot-android.yml'
+    tags: [ 'v*' ]
+  pull_request:
+    branches: [ main, master ]
+
+concurrency:
+  group: godot-android-${{ github.ref }}
+  cancel-in-progress: true
 
 env:
   GODOT_VERSION: "4.4"
@@ -34,6 +38,19 @@ jobs:
       - name: Set up Android SDK
         uses: android-actions/setup-android@v4
 
+      - name: Install Android SDK platform and build-tools for Godot 4.4
+        run: |
+          set -euo pipefail
+          SDK_PATH="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-}}"
+          echo "SDK_PATH=${SDK_PATH}" | tee ci-logs/android-sdk.log
+          if [ -z "${SDK_PATH}" ]; then
+            echo "ERROR: ANDROID_HOME / ANDROID_SDK_ROOT tidak ditemukan!" | tee -a ci-logs/android-sdk.log
+            exit 1
+          fi
+          yes | sdkmanager --licenses > /dev/null 2>&1 || true
+          sdkmanager "platform-tools" "platforms;android-35" "build-tools;35.0.0" 2>&1 | tee -a ci-logs/android-sdk.log
+          echo "SDK_PATH=${SDK_PATH}" >> "${GITHUB_ENV}"
+
       - name: Create debug keystore for Godot Android export
         run: |
           mkdir -p "${HOME}/.android"
@@ -56,8 +73,9 @@ jobs:
           echo "Downloading ${GODOT_ZIP}..."
           curl -sSLf "${BASE_URL}/${GODOT_ZIP}" -o "/tmp/${GODOT_ZIP}"
           unzip -q "/tmp/${GODOT_ZIP}" -d /tmp/godot_bin
-          mv "/tmp/godot_bin/Godot_v${GODOT_RELEASE}_linux.x86_64" /usr/local/bin/godot
-          chmod +x /usr/local/bin/godot
+          sudo mv "/tmp/godot_bin/Godot_v${GODOT_RELEASE}_linux.x86_64" /usr/local/bin/godot
+          sudo chmod +x /usr/local/bin/godot
+          rm -rf "/tmp/${GODOT_ZIP}" /tmp/godot_bin
           godot --version | tee ci-logs/godot-version.log
 
           echo "Downloading ${TEMPLATES_TPZ}..."
@@ -66,6 +84,7 @@ jobs:
           mkdir -p "${TEMPLATE_DEST}"
           unzip -q "/tmp/${TEMPLATES_TPZ}" -d /tmp/godot_templates
           mv /tmp/godot_templates/templates/* "${TEMPLATE_DEST}/"
+          rm -rf "/tmp/${TEMPLATES_TPZ}" /tmp/godot_templates
           ls -lh "${TEMPLATE_DEST}" | tee ci-logs/godot-templates.log
 
       - name: Configure Godot Android SDK editor settings
@@ -78,11 +97,12 @@ jobs:
 
           [resource]
           export/android/java_sdk_path = "${JAVA_HOME}"
-          export/android/android_sdk_path = "${ANDROID_HOME}"
+          export/android/android_sdk_path = "${SDK_PATH}"
           export/android/debug_keystore = "${HOME}/.android/debug.keystore"
           export/android/debug_keystore_user = "androiddebugkey"
           export/android/debug_keystore_pass = "android"
           EOF
+          cat "${SETTINGS_DIR}/editor_settings-4.4.tres" | tee ci-logs/editor-settings.log
 
       - name: Import Godot project assets
         run: |
@@ -96,6 +116,7 @@ jobs:
             --export-debug "Android Debug" "build/kamar13-godot-debug.apk" \
             2>&1 | tee ci-logs/godot-export.log
           ls -lh "${PROJECT_DIR}/build/" | tee -a ci-logs/godot-export.log
+          test -f "${PROJECT_DIR}/build/kamar13-godot-debug.apk"
 
       - name: Write workflow summary
         if: always()

@@ -167,6 +167,7 @@ fun Kamar13Screen(
             GameScreen.TITLE -> {
                 TitleScreen(
                     state = state,
+                    onContinue = viewModel::continueSavedGame,
                     onNewGame = viewModel::startNewGame,
                     onToggleSound = viewModel::toggleSound,
                     onToggleHaptics = viewModel::toggleHaptics,
@@ -294,6 +295,53 @@ fun Kamar13Screen(
                     }
                 }
 
+                // Item Discovery toast banner
+                AnimatedVisibility(
+                    visible = state.itemToast != null,
+                    enter = fadeIn(tween(260)) + slideInVertically(tween(300)) { -it / 2 },
+                    exit = fadeOut(tween(320)) + slideOutVertically(tween(300)) { -it / 2 },
+                    modifier = Modifier
+                        .align(Alignment.TopCenter)
+                        .statusBarsPadding()
+                        .padding(top = 112.dp, start = 20.dp, end = 20.dp),
+                ) {
+                    state.itemToast?.let { item ->
+                        Surface(
+                            color = PanelElevated.copy(alpha = 0.96f),
+                            shape = RoundedCornerShape(8.dp),
+                            border = BorderStroke(1.4.dp, LanternAmber),
+                            modifier = Modifier
+                                .widthIn(max = 360.dp)
+                                .testTag("item_toast_banner"),
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Rounded.Backpack,
+                                    contentDescription = null,
+                                    tint = LanternGlow,
+                                    modifier = Modifier.size(20.dp),
+                                )
+                                Column {
+                                    Text(
+                                        text = stringResource(R.string.label_item_found),
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = LanternAmber,
+                                    )
+                                    Text(
+                                        text = item.title,
+                                        style = MaterialTheme.typography.titleSmall,
+                                        color = JasmineCream,
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+
                 // Hiding indicator overlay
                 AnimatedVisibility(
                     visible = state.isHiding && state.activeDialogue == null,
@@ -408,6 +456,7 @@ fun Kamar13Screen(
 @Composable
 private fun TitleScreen(
     state: HorrorUiState,
+    onContinue: () -> Unit,
     onNewGame: () -> Unit,
     onToggleSound: () -> Unit,
     onToggleHaptics: () -> Unit,
@@ -579,6 +628,32 @@ private fun TitleScreen(
                 EndingBadgeChip("B", EndingType.LET_GO.id in state.unlockedEndings)
                 EndingBadgeChip("C", EndingType.TRUE_TRUTH.id in state.unlockedEndings)
                 EndingBadgeChip("?", EndingType.SECRET.id in state.unlockedEndings)
+            }
+
+            // Continue saved run button (only shown when checkpoint exists)
+            if (state.hasSavedGame) {
+                Button(
+                    onClick = onContinue,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .widthIn(max = 360.dp)
+                        .height(54.dp)
+                        .testTag("continue_game_button"),
+                    shape = RoundedCornerShape(8.dp),
+                    border = BorderStroke(1.5.dp, LanternGlow),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = LanternAmber.copy(alpha = 0.92f),
+                        contentColor = ObsidianBg,
+                    ),
+                ) {
+                    Icon(Icons.Rounded.PlayArrow, contentDescription = null, tint = ObsidianBg)
+                    Spacer(Modifier.width(8.dp))
+                    Text(
+                        text = stringResource(R.string.action_continue).uppercase(),
+                        style = MaterialTheme.typography.titleMedium.copy(letterSpacing = 1.6.sp),
+                    )
+                }
+                Spacer(modifier = Modifier.height(10.dp))
             }
 
             // RPG Maker brass-bordered Start button
@@ -1117,18 +1192,60 @@ private fun HorrorHud(
 
         Spacer(modifier = Modifier.height(6.dp))
 
-        // Subtle current objective whisper line
-        Surface(
-            color = PanelDark.copy(alpha = 0.72f),
-            shape = RoundedCornerShape(4.dp),
+        // Subtle current objective whisper line + live stealth awareness pill in Hall
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text(
-                text = state.objectiveHint,
-                style = MaterialTheme.typography.bodyMedium.copy(fontSize = 11.sp),
-                color = AgedAsh,
-                maxLines = 1,
-                modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
-            )
+            Surface(
+                color = PanelDark.copy(alpha = 0.72f),
+                shape = RoundedCornerShape(4.dp),
+                modifier = Modifier.weight(1f, fill = false),
+            ) {
+                Text(
+                    text = state.objectiveHint,
+                    style = MaterialTheme.typography.bodyMedium.copy(fontSize = 11.sp),
+                    color = AgedAsh,
+                    maxLines = 1,
+                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+                )
+            }
+
+            val entityActiveInHall = state.currentRoom == RoomId.HALL &&
+                (StoryFlag.BRASS_KEY_TAKEN in state.flags || StoryFlag.MEDICAL_READ in state.flags) &&
+                StoryFlag.ROOM13_UNLOCKED !in state.flags
+            if (entityActiveInHall) {
+                val (labelRes, tintColor) = when {
+                    state.isHiding -> R.string.label_stealth_hidden to Color(0xFF7FD9B8)
+                    state.dangerLevel > 0.58f -> R.string.label_stealth_danger to BloodCrimson
+                    state.dangerLevel > 0.25f -> R.string.label_stealth_alert to LanternAmber
+                    else -> R.string.label_stealth_safe to AgedAsh
+                }
+                Surface(
+                    color = PanelDark.copy(alpha = 0.85f),
+                    shape = RoundedCornerShape(4.dp),
+                    border = BorderStroke(1.dp, tintColor.copy(alpha = 0.75f)),
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(4.dp),
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(6.dp)
+                                .clip(CircleShape)
+                                .background(tintColor),
+                        )
+                        Text(
+                            text = stringResource(labelRes),
+                            style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
+                            color = tintColor,
+                        )
+                    }
+                }
+            }
         }
     }
 }

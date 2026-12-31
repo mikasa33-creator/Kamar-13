@@ -51,7 +51,7 @@ func _ready() -> void:
 	center.add_child(title)
 
 	var desc := Label.new()
-	desc.text = "8 Ruangan • 3 Tokoh • 3 Ending\nEdisi Godot 4.4 dengan Sprite Anime Baru"
+	desc.text = "Prolog + Bab 1–5 • 8 Ruangan • 3 Ending\nEdisi Godot 4.4 dengan Sprite Anime Baru"
 	desc.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	desc.add_theme_font_size_override("font_size", 20)
 	desc.add_theme_color_override("font_color", Color(0.85, 0.80, 0.86))

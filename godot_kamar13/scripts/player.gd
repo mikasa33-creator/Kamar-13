@@ -8,6 +8,7 @@ var shadow_disc: Polygon2D
 var lantern: PointLight2D
 var walk_phase: float = 0.0
 var facing: Vector2 = Vector2.DOWN
+var movement_locked: bool = false
 
 
 func _ready() -> void:
@@ -59,6 +60,15 @@ func _physics_process(delta: float) -> void:
 		velocity = Vector2.ZERO
 		return
 	visible = true
+
+	if movement_locked:
+		velocity = Vector2.ZERO
+		sprite.position.y = lerpf(sprite.position.y, -34.0, delta * 12.0)
+		sprite.rotation = lerpf(sprite.rotation, 0.0, delta * 12.0)
+		lantern.enabled = GameState.lantern_on
+		lantern.shadow_enabled = GameState.graphics_quality == "HIGH"
+		lantern.energy = 1.15 if GameState.graphics_quality == "LOW" else 1.45
+		return
 
 	var key_vec := Input.get_vector("move_left", "move_right", "move_up", "move_down")
 	var dir := key_vec
