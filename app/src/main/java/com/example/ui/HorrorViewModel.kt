@@ -69,6 +69,11 @@ class HorrorViewModel(application: Application) : AndroidViewModel(application) 
         engine.onThunder = { soundManager.playThunder() }
         engine.onHeartbeat = { intensity -> soundManager.playHeartbeat(intensity) }
         engine.onCaught = { onPlayerCaught() }
+        engine.onSearchReached = {
+            soundManager.playTwistSting()
+            engine.triggerLightning()
+            engine.triggerShake(0.58f)
+        }
 
         viewModelScope.launch {
             saveStore.meta.collect { meta ->

@@ -98,7 +98,9 @@ class Kamar13CrashAuditTest {
         engine.resetNewGame()
         engine.activateEntity()
         var caughtCount = 0
+        var searchScareCount = 0
         engine.onCaught = { caughtCount++ }
+        engine.onSearchReached = { searchScareCount++ }
 
         repeat(200) { i ->
             engine.inputX = if (i < 100) -1f else 1f
@@ -152,6 +154,7 @@ class Kamar13CrashAuditTest {
         // It reaches the last known position, waits, then resumes its corridor patrol.
         repeat(180) { engine.step(0.05f, canMove = true, flags = flags) }
         assertTrue("The search should eventually end", !engine.entity.searching)
+        assertEquals("A search scare should fire once per hide encounter", 1, searchScareCount)
         assertEquals("Raka remains safe while hidden", 0, caughtCount)
     }
 

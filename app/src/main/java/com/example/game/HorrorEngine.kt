@@ -67,6 +67,7 @@ class HorrorEngine(
     private var lastSeenPlayerX: Float = 8.5f
     private var lastSeenPlayerY: Float = 5.0f
     private var searchTimer: Float = 0f
+    private var searchScareFired: Boolean = false
 
     private val moveSpeed = 3.25f
     private val playerRadius = 0.28f
@@ -77,6 +78,7 @@ class HorrorEngine(
     var onThunder: (() -> Unit)? = null
     var onHeartbeat: ((Float) -> Unit)? = null
     var onCaught: (() -> Unit)? = null
+    var onSearchReached: (() -> Unit)? = null
 
     init {
         initDust()
@@ -136,6 +138,7 @@ class HorrorEngine(
         entity.chasing = false
         entity.searching = false
         searchTimer = 0f
+        searchScareFired = false
         lastSeenPlayerX = playerX
         lastSeenPlayerY = playerY
         entity.visibleAlpha = 0f
@@ -483,6 +486,7 @@ class HorrorEngine(
             entity.chasing = false
             entity.searching = true
             searchTimer = 2.8f
+            searchScareFired = false
         }
 
         when {
@@ -504,6 +508,10 @@ class HorrorEngine(
                     entity.y += dy / searchDist * step
                     entity.visibleAlpha = (entity.visibleAlpha + dt * 1.5f).coerceAtMost(0.92f)
                 } else {
+                    if (!searchScareFired) {
+                        searchScareFired = true
+                        onSearchReached?.invoke()
+                    }
                     searchTimer -= dt
                     // It waits at the last place it saw Raka, then slowly resumes its patrol.
                     entity.dir = if (sin(entity.glitchPhase * 0.7f) >= 0f) 1f else -1f
