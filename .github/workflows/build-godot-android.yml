@@ -117,7 +117,7 @@ jobs:
         run: |
           set -o pipefail
           godot --headless --verbose --path "${PROJECT_DIR}" \
-            --export-debug "Android Debug" "build/kamar13-godot-debug.apk" \
+            --export-debug "Android Debug" "${PROJECT_DIR}/build/kamar13-godot-debug.apk" \
             2>&1 | tee ci-logs/godot-export.log
           ls -lh "${PROJECT_DIR}/build/" | tee -a ci-logs/godot-export.log
           test -f "${PROJECT_DIR}/build/kamar13-godot-debug.apk"
