@@ -6,11 +6,12 @@ This repository is a human-reviewed game project. The owner coordinates work acr
 
 Before changing code, dialogue, assets, or documentation:
 
-1. Read this guide and the relevant project files. For story work, read `docs/KAMAR13_STORY_BIBLE.md` and check the current implementation in `app/`.
-2. Check the latest branch/commit state. Another assistant or the owner may have pushed changes since your last read.
-3. Understand the existing flow and dependencies before proposing or making a change. Do not generate a replacement project from scratch.
-4. State the intended scope briefly. Make the smallest coherent change that solves the reviewed problem.
-5. Inspect the diff for accidental edits, duplicated logic, broken references, and changes outside the agreed scope.
+1. Read this guide and the relevant project files. For story work, read `docs/KAMAR13_STORY_BIBLE.md` and check the current implementation in the relevant target (`app/` for Android Compose or `godot_kamar13/` for Godot).
+2. For dialogue edits, also read `docs/DIALOGUE_VOICE_GUIDE.md`. For prologue/cinematic work, also read `docs/PROLOGUE_CINEMATIC_FRAMEWORK.md`.
+3. Check the latest branch/commit state. Another assistant or the owner may have pushed changes since your last read.
+4. Understand the existing flow and dependencies before proposing or making a change. Do not generate a replacement project from scratch.
+5. State the intended scope briefly. Make the smallest coherent change that solves the reviewed problem.
+6. Inspect the diff for accidental edits, duplicated logic, broken references, and changes outside the agreed scope.
 
 ## The owner is the decision-maker
 
@@ -41,6 +42,7 @@ Kamar 13 is a psychological-horror story game. It should feel authored, intentio
 - Read Indonesian dialogue aloud mentally. It should sound like something that person would actually say in that situation.
 - Separate gameplay instructions from character dialogue. Use UI/objectives for controls and navigation.
 - Review the actual game flow, not just whether code compiles. A technically valid feature can still be bad design.
+- Do not equate longer dialogue, more animations, or more jumpscares with better horror. Every beat must earn its place.
 
 ## Canon and compatibility — do not casually change
 
@@ -69,7 +71,7 @@ Do not "fix" apparent contradictions by inventing new lore. Flag unclear canon f
 ## Review checklist before handoff
 
 - Does this solve the owner's stated problem?
-- Does it preserve canon, IDs, save compatibility, and existing working behavior?
+- Does it preserve canon, puzzle solutions, IDs, save compatibility, and existing working behavior?
 - Does the result feel intentional in the actual game, not merely plausible in code?
 - Are dialogue and UI natural, concise, and consistent?
 - Were unrelated files left untouched?
