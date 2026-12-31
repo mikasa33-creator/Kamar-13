@@ -280,35 +280,30 @@ fun HorrorCanvas(
             }
         }
 
-        // 6. Redesigned hand-painted anime chibi Player sprite (Raka)
+        // 6. Raka uses an articulated vector drawing, not a single bitmap sliding around.
         if (!engine.isHiding) {
             val bob = engine.getWalkBob() * tileSize
-            val tilt = if (engine.isMoving) sin(engine.walkAnimPhase) * 4.2f else 0f
-            val breathe = sin(time * 2.5f) * tileSize * 0.02f
-            drawCharacterBitmap(
-                bitmap = textures.spriteRaka,
+            drawPlayerSprite(
                 cx = offsetX + engine.playerX * tileSize,
-                footY = offsetY + engine.playerY * tileSize + tileSize * 0.34f + bob,
-                targetH = tileSize * 1.44f + breathe,
-                flipX = engine.playerDir == Direction.RIGHT,
-                tiltDeg = tilt,
-                auraColor = if (engine.lanternBright) LanternGlow.copy(alpha = 0.24f) else LanternAmber.copy(alpha = 0.10f),
-                auraRadius = tileSize * 0.90f,
+                cy = offsetY + engine.playerY * tileSize + tileSize * 0.02f + bob,
+                tileSize = tileSize * 1.18f,
+                dir = engine.playerDir,
+                walkPhase = if (engine.isMoving) engine.walkAnimPhase else 0f,
+                bob = bob,
+                lanternBright = engine.lanternBright,
+                time = time,
             )
         }
 
-        // 7. Redesigned Shadow Entity in corridor
+        // 7. The mimic has a deforming silhouette and independently moving fragments.
         if (engine.entity.visibleAlpha > 0.02f && room.id == RoomId.HALL) {
-            val jitterX = sin(engine.entity.glitchPhase * 4.5f) * (if (engine.entity.chasing) 6.5f else 2.2f)
-            val floatY = sin(engine.entity.glitchPhase * 1.6f) * tileSize * 0.11f
-            drawCharacterBitmap(
-                bitmap = textures.spriteShadow,
-                cx = offsetX + engine.entity.x * tileSize + jitterX,
-                footY = offsetY + engine.entity.y * tileSize + tileSize * 0.36f + floatY,
-                targetH = tileSize * 1.62f,
+            drawShadowEntity(
+                cx = offsetX + engine.entity.x * tileSize,
+                cy = offsetY + engine.entity.y * tileSize + tileSize * 0.08f,
+                tileSize = tileSize * 1.28f,
                 alpha = engine.entity.visibleAlpha,
-                auraColor = BloodCrimson.copy(alpha = if (engine.entity.chasing) 0.45f else 0.22f),
-                auraRadius = tileSize * 1.25f,
+                glitchPhase = engine.entity.glitchPhase,
+                chasing = engine.entity.chasing,
             )
         }
 

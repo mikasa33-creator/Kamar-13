@@ -30,9 +30,11 @@ internal fun DrawScope.drawPlayerSprite(
     lanternBright: Boolean,
     time: Float,
 ) {
-    val footSwing = sin(walkPhase) * tileSize * 0.09f
+    val stride = if (walkPhase == 0f) 0f else sin(walkPhase)
+    val footSwing = stride * tileSize * 0.14f
+    val bodySway = if (walkPhase == 0f) sin(time * 1.15f) * tileSize * 0.008f else cos(walkPhase * 2f) * tileSize * 0.018f
     val breathe = sin(time * 2.4f) * tileSize * 0.012f
-    val scarfWave = sin(time * 4.2f + walkPhase) * tileSize * 0.065f
+    val scarfWave = sin(time * 4.2f + walkPhase) * tileSize * 0.075f
     val ink = (tileSize * 0.026f).coerceIn(1.3f, 2.8f)
 
     // Soft elliptical ambient contact shadow
@@ -105,7 +107,7 @@ internal fun DrawScope.drawPlayerSprite(
     )
 
     // Tapered anime coat/jacket torso (less boxy than a plain rounded rect!)
-    val coatTop = cy - tileSize * 0.18f + bob + breathe
+    val coatTop = cy - tileSize * 0.18f + bob + breathe + bodySway
     val coatPath = Path().apply {
         moveTo(cx - tileSize * 0.19f, coatTop)
         lineTo(cx + tileSize * 0.19f, coatTop)
@@ -154,7 +156,7 @@ internal fun DrawScope.drawPlayerSprite(
     )
 
     // Anime head with soft cel shadow under chin/hair
-    val headCy = cy - tileSize * 0.34f + bob + breathe
+    val headCy = cy - tileSize * 0.34f + bob + breathe + bodySway * 0.65f
     drawCircle(
         brush = Brush.radialGradient(
             colors = listOf(Color(0xFFF6D9C3), Color(0xFFE3BBA0)),
