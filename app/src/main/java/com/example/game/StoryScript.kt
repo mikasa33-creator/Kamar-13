@@ -175,7 +175,23 @@ object StoryScript {
             entries.add(
                 JournalEntry(
                     title = "10. Kisah Ibu Ratna tentang Kamar 13",
-                    body = "Sepuluh tahun sebelum kebakaran, seorang tamu kesepian wafat di Kamar 13. Roh peniru itulah yang menahan kenangan Raka agar terus terulang. Pita Merah & Jimat Melati dapat membongkar tipuannya.",
+                    body = "Arman meninggal pada 2016 sambil menggenggam cermin retak. Ia bukan sosok peniru; ia meninggalkan peringatan tentang entitas yang memakai cermin untuk meniru orang yang dirindukan.",
+                )
+            )
+        }
+        if (StoryFlag.ARMAN_ARCHIVE_FOUND in flags) {
+            entries.add(
+                JournalEntry(
+                    title = "12. Arsip Arman (2016)",
+                    body = "Kliping lama mencatat kematian Arman di Kamar 13. Catatan petugas menyebut pantulan yang bergerak sendiri. Arman mungkin telah mengetahui keberadaan peniru sebelum kebakaran 2023.",
+                )
+            )
+        }
+        if (StoryFlag.ARMAN_WARNING_FOUND in flags) {
+            entries.add(
+                JournalEntry(
+                    title = "13. Peringatan dari Sumur",
+                    body = "Pantulan Arman menunjuk ke cermin dan meninggalkan pesan: jangan menjawab panggilan yang memakai suara orang yang dicintai. Ini membuktikan ia mencoba memperingatkan orang lain.",
                 )
             )
         }
@@ -327,7 +343,8 @@ object StoryScript {
         "lib_books" -> listOf(
             DialogueLine(
                 speaker = Speaker.NOTE,
-                text = "Kliping koran lama tahun 2016: Arman, tamu Kamar 13, ditemukan meninggal sambil menggenggam cermin retak. Catatan di balik kliping menyebut laporan petugas tentang pantulan yang bergerak sendiri.",
+                text = "Kliping koran lama tahun 2016: Arman, tamu Kamar 13, ditemukan meninggal sambil menggenggam cermin retak. Catatan petugas menyebut pantulan yang bergerak sendiri.",
+                onShowFlag = StoryFlag.ARMAN_ARCHIVE_FOUND,
             ),
             DialogueLine(
                 speaker = Speaker.RAKA,
@@ -793,8 +810,9 @@ object StoryScript {
             ),
             DialogueLine(
                 speaker = Speaker.WHISPER,
-                text = "Pantulan air memperlihatkan seorang pria dengan name tag ARMAN. Ia mengangkat satu jari ke bibir, lalu menunjuk ke arah cermin di bangunan utama. Bukan ancaman—lebih mirip peringatan.",
+                text = "Pantulan air memperlihatkan seorang pria dengan name tag ARMAN. Ia mengangkat satu jari ke bibir, lalu menunjuk ke arah cermin di bangunan utama. Di bibir sumur terselip secarik kertas: 'Jangan jawab ketika ia memanggil dengan suara orang yang kau cintai.'",
                 glitch = true,
+                onShowFlag = StoryFlag.ARMAN_WARNING_FOUND,
                 sfx = "twist",
             ),
         )
@@ -863,12 +881,12 @@ object StoryScript {
             ),
         )
 
-        "r13_sari" -> buildFinaleDialogue(items)
+        "r13_sari" -> buildFinaleDialogue(flags, items)
 
         else -> emptyList()
     }
 
-    private fun buildFinaleDialogue(items: Set<ItemId>): List<DialogueLine> {
+    private fun buildFinaleDialogue(flags: Set<StoryFlag>, items: Set<ItemId>): List<DialogueLine> {
         val hasTrueEvidence = ItemId.RED_RIBBON in items &&
             ItemId.MEDICAL_FILE in items &&
             ItemId.FAMILY_PHOTO in items
@@ -924,7 +942,7 @@ object StoryScript {
             }
         }
 
-        val finalChoices = listOf(
+        val finalChoices = mutableListOf(
             DialogueChoice(
                 label = "Aku tetap tinggal di kamar ini selamanya.",
                 nextAction = DialogueAction.TriggerEnding(EndingType.LOOP),
@@ -940,6 +958,29 @@ object StoryScript {
                 nextAction = DialogueAction.TriggerEnding(EndingType.TRUE_TRUTH),
             ),
         )
+        val hasArmanTruth = StoryFlag.ARMAN_ARCHIVE_FOUND in flags &&
+            StoryFlag.ARMAN_WARNING_FOUND in flags &&
+            ItemId.RED_RIBBON in items &&
+            ItemId.FAMILY_PHOTO in items &&
+            ItemId.MEDICAL_FILE in items &&
+            ItemId.JASMINE_CHARM in items
+        if (hasArmanTruth) {
+            base.add(
+                DialogueLine(
+                    speaker = Speaker.NOTE,
+                    text = "Di balik retakan terdengar tiga ketukan. Nama ARMAN muncul pada kaca, lalu sebuah tulisan terbentuk: 'Terima kasih karena akhirnya ada yang membaca peringatanku.'",
+                    showMirrorArt = true,
+                    sfx = "chime",
+                    triggerLightning = true,
+                )
+            )
+            finalChoices.add(
+                DialogueChoice(
+                    label = "Sebut nama Arman dan bebaskan tamu terakhir.",
+                    nextAction = DialogueAction.TriggerEnding(EndingType.SECRET),
+                )
+            )
+        }
 
         base.add(
             DialogueLine(
