@@ -48,7 +48,7 @@ jobs:
             exit 1
           fi
           yes | sdkmanager --licenses > /dev/null 2>&1 || true
-          sdkmanager "platform-tools" "platforms;android-35" "build-tools;35.0.0" 2>&1 | tee -a ci-logs/android-sdk.log
+          sdkmanager "platform-tools" "platforms;android-34" "build-tools;34.0.0" 2>&1 | tee -a ci-logs/android-sdk.log
           echo "SDK_PATH=${SDK_PATH}" >> "${GITHUB_ENV}"
 
       - name: Create debug keystore for Godot Android export
@@ -108,6 +108,10 @@ jobs:
         run: |
           set -o pipefail
           godot --headless --verbose --path "${PROJECT_DIR}" --import 2>&1 | tee ci-logs/godot-import.log
+          if grep -E "SCRIPT ERROR:|Parse Error:|Failed to load script" ci-logs/godot-import.log; then
+            echo "GDScript validation failed during project import."
+            exit 1
+          fi
 
       - name: Export Android Debug APK
         run: |

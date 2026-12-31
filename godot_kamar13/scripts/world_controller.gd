@@ -992,7 +992,7 @@ func _build_hud() -> void:
 		b.text = d
 		b.custom_minimum_size = Vector2(105, 58)
 		b.add_theme_font_size_override("font_size", 22)
-		var dv_code := d
+		var dv_code: String = str(d)
 		b.pressed.connect(func() -> void:
 			if dv_code == "X":
 				padlock_panel.visible = false
