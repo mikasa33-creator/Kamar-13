@@ -498,7 +498,7 @@ private fun TitleScreen(
                     border = BorderStroke(1.dp, BrassSoft),
                 ) {
                     Text(
-                        text = "${stringResource(R.string.label_endings)} ${state.unlockedEndings.size}/3",
+                        text = "${stringResource(R.string.label_endings)} ${state.unlockedEndings.size}/4",
                         style = MaterialTheme.typography.labelMedium,
                         color = LanternGlow,
                         modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp),
@@ -578,6 +578,7 @@ private fun TitleScreen(
                 EndingBadgeChip("A", EndingType.LOOP.id in state.unlockedEndings)
                 EndingBadgeChip("B", EndingType.LET_GO.id in state.unlockedEndings)
                 EndingBadgeChip("C", EndingType.TRUE_TRUTH.id in state.unlockedEndings)
+                EndingBadgeChip("?", EndingType.SECRET.id in state.unlockedEndings)
             }
 
             // RPG Maker brass-bordered Start button
