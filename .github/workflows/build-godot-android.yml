@@ -113,6 +113,12 @@ jobs:
             exit 1
           fi
 
+      - name: Install Godot Android build template
+        run: |
+          set -euo pipefail
+          godot --headless --path "${PROJECT_DIR}" --install-android-build-template 2>&1 | tee ci-logs/android-template-install.log
+          test -d "${PROJECT_DIR}/android/build"
+
       - name: Export Android Debug APK
         run: |
           set -o pipefail
